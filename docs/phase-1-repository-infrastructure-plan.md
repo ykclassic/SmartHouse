@@ -19,7 +19,7 @@ The GitHub repository was inspected on 2026-12-05. It was empty (reported size 0
 
 | Package / family | Planned selection | Compatibility finding / gate |
 |---|---|---|
-| `next` | Next.js 16.x App Router | Next 15 App Router requires React 19 as its supported baseline. Pin an exact stable 15.x release during scaffold. |
+| `next` | Next.js 16.x App Router | Next.js 16.5.0 resolves with React 19.3.1; the exact published Next/Fiber/Drei manifests and complete candidate dependency graph are validated in Section 10.11. Application build and browser acceptance remain outstanding. |
 | `react`, `react-dom` | Same exact React 19 release | Must be aligned exactly; do not mix React versions. |
 | `@types/react`, `@types/react-dom` | Matching React 19 type packages | Keep types aligned with installed React major and TypeScript. |
 | `@react-three/fiber` | Stable v9 line | R3F v9 is the React 19-compatible line. R3F v8 pairs with React 18 and is not the selected lane. |
@@ -31,15 +31,15 @@ The GitHub repository was inspected on 2026-12-05. It was empty (reported size 0
 | `zod` | Stable release | Use one major consistently; confirm any Drizzle integration only if actually needed. |
 | `tailwindcss` | Stable version with matching PostCSS integration | Choose one documented configuration path; avoid mixing v3 and v4 setup instructions. |
 | `lucide-react` | Stable release | Standard React dependency; verify React peer range. |
-| `typescript` | Stable version supported by Next 15 and selected tooling | Pin exact version and use strict mode. |
+| `typescript` | Stable version supported by Next.js 16 and selected tooling | Pin exact version and use strict mode. |
 | `vitest` | Stable release | Node test environment for domain and service tests; verify React plugin only if component tests require it. |
 | `@playwright/test` | Stable release | Browser E2E runner; install browsers in CI explicitly. |
-| `eslint`, `eslint-config-next` | Version pair supported by selected Next 15 release | Do not independently upgrade ESLint major without checking Next's config compatibility. |
+| `eslint`, `eslint-config-next` | Version pair supported by selected Next.js 16 release | Do not independently upgrade ESLint major without checking Next's config compatibility. |
 
 ### 2.2 Important compatibility decisions
 
-1. **Use React 19 with R3F 9.** The official R3F documentation explicitly pairs Fiber v9 with React 19 and Fiber v8 with React 18. Do not select Fiber v8 for this Next 15 App Router plan.
-2. **Do not select R3F v10 alpha for the initial build.** The v10 documentation identifies it as alpha/preview and describes WebGPU-related changes. This project only needs the stable WebGL-based 3D scene; v9 is the lower-risk starting point.
+1. **Use React 19 with R3F 9.** The official R3F documentation explicitly pairs Fiber v9 with React 19 and Fiber v8 with React 18. Do not select Fiber v8 for this Next.js 16 App Router plan.
+2. **Do not select an R3F prerelease for the initial build.** The v10 documentation identifies it as alpha/preview and describes WebGPU-related changes. This project only needs the stable WebGL-based 3D scene; v9 is the lower-risk starting point.
 3. **Keep all 3D imports behind a client-only boundary.** The 3D Canvas should be dynamically loaded from a Client Component with SSR disabled for the scene module. Keep server-side routes and database code out of the client dependency graph.
 4. **Neon Realtime is a compatibility spike, not a blind package install.** Verify package availability, current API, peer dependencies, Next.js example, sealed-query flow, and reconnect semantics before committing to implementation details.
 5. **Choose the database driver based on transaction semantics.** Drizzle's Neon HTTP driver is suitable for single-query/short operations, but interactive transaction requirements may require the WebSocket driver. The atomic state-plus-event mutation contract must be demonstrated in the chosen runtime.
@@ -326,7 +326,7 @@ Neon's current SDK monorepo identifies these separately published packages:
 
 Source: https://github.com/neondatabase/neon-pkgs
 
-The initial dependency list omitted the Drizzle adapter. Add it to the candidate package set if the implementation uses the Drizzle-backed query definition path. The SDK spike must test the exact installed versions and API exports; package names alone do not establish API compatibility.
+The validated candidate includes `@neon/realtime-drizzle` 0.2.0. Its published peer range requires `@neon/realtime ^0.2.0` and `drizzle-orm >=0.45.2 <0.46.0`; the resolved Realtime 0.2.2 and Drizzle ORM 0.45.4 satisfy it. A TypeScript smoke test compiles the adapter import, but the complete documented API flow and runtime behavior remain an integration gate.
 
 The current Neon Realtime guidance confirms that sealed queries are bearer tokens, must be sent over HTTPS, and must not be put in URLs, logs, or persistent browser storage. Query renewal must preserve the same SQL and parameter values. In a Next.js application, the current guidance recommends renewing from a Route Handler rather than a Server Action because Server Actions execute one at a time.
 
@@ -347,23 +347,23 @@ Source: https://orm.drizzle.team/docs/connect-neon
 
 **Recommendation:** use Neon HTTP only for operations that do not require a multi-statement interactive transaction. For the approved atomic state-plus-event write, prove the transaction behavior with the WebSocket-based driver in the intended Vercel runtime, including cold starts, connection lifecycle, rollback, and concurrent writes. Do not assume that an HTTP batch or Promise.all is equivalent to a database transaction.
 
-### 10.5 Candidate dependency baseline — not yet pinned
+### 10.5 Candidate dependency baseline — exact lock resolution validated; repository pins pending
 
 | Package | Candidate major / lane | Status |
 |---|---|---|
-| `next` | 16.x | Recommended pending user approval |
-| `react`, `react-dom` | React 19.x, same exact version, within Fiber peer range | Required |
-| `@react-three/fiber` | 9.x | Peer range verified at package metadata level |
-| `@react-three/drei` | Stable release compatible with Fiber 9 / React 19 | Exact manifest verification required |
-| `three` | Stable release meeting Fiber and Drei peer ranges | Exact manifest verification required |
-| `@neondatabase/serverless` | Stable release | Driver runtime test required |
-| `drizzle-orm`, `drizzle-kit` | Compatible stable pair | Migration and transaction tests required |
-| `@neon/realtime` | Stable SDK release | API spike required |
-| `@neon/realtime-react` | Stable React integration release | API spike required |
-| `@neon/realtime-drizzle` | Stable Drizzle adapter release | Add to candidate stack; API spike required |
-| `zod` | Stable release | Pin after app/API schema design |
-| Tailwind CSS | Choose one stable major and matching integration | Do not mix v3/v4 setup |
-| Vitest / Playwright | Stable compatible releases | CI install/run test required |
+| `next` | 16.5.0 | Resolved and type-import checked |
+| `react`, `react-dom` | 19.3.1, same exact version | Resolved; satisfies Next 16 and Fiber 9 peer ranges |
+| `@react-three/fiber` | 9.8.2 | Published peer range verified; type-import checked |
+| `@react-three/drei` | 10.7.9 | Published peer range verified; type-import checked |
+| `three` | 0.187.0 | Satisfies Fiber/Drei peer ranges; type-import checked |
+| `@neondatabase/serverless` | 1.2.2 | Type-import checked; runtime/transaction test required |
+| `drizzle-orm`, `drizzle-kit` | 0.45.4 / 0.31.11 | Peer resolution passed; migration and transaction tests required |
+| `@neon/realtime` | 0.2.2 | Node/peer metadata and module import verified; API integration required |
+| `@neon/realtime-react` | 0.2.0 | React 19 peer and module import verified; API integration required |
+| `@neon/realtime-drizzle` | 0.2.0 | Included; peer range accepts Drizzle ORM 0.45.4; runtime API integration required |
+| `zod` | 4.6.7 | Resolved and type-import checked |
+| Tailwind CSS / PostCSS | 4.3.5 / 8.5.34 | v4 integration peer-resolved; real CSS build remains required |
+| Vitest / Playwright | 5.1.2 / 1.65.2 | Clean install passed; actual test execution/browser install remains required |
 
 Do not publish exact patch pins based only on a web page's current tag: the actual reproducible dependency graph must come from a clean package-manager resolution, package manifests, peer-dependency inspection, and committed lockfile. That command-line verification has not yet been completed.
 
@@ -376,11 +376,13 @@ Do not publish exact patch pins based only on a web page's current tag: the actu
 - [x] Neon sealed-query token handling and renewal constraints identified.
 - [x] Drizzle Neon HTTP vs WebSocket transaction distinction verified.
 - [x] User approved Next.js 16 as the application baseline (2026-12-05).
-- [ ] Clean install and exact peer-dependency verification.
-- [ ] Local Next.js/React/R3F build and browser-render spike.
-- [ ] Drizzle transaction rollback/concurrency spike (requires a database; no external DB may be created until separately authorized).
-- [ ] Neon Realtime API compile-only spike and later authorized integration test.
-- [ ] Exact lockfile and CI run.
+- [x] Strict peer resolution and clean lockfile-based dependency installation on GitHub Actions (candidate artifact only).
+- [x] Published Next.js/React/Fiber/Drei and Neon Realtime/Drizzle adapter peer ranges verified against the exact resolved versions.
+- [x] TypeScript smoke test for Next.js, React, R3F, Drei, Three.js, Neon HTTP/WebSocket drivers, Realtime adapter, and Zod.
+- [ ] Actual Next.js development/production build and browser-render spike (requires the application scaffold).
+- [ ] Drizzle transaction rollback/concurrency spike (requires an explicitly authorized test database).
+- [ ] Full Neon Realtime sealed-query authorization and reconnect integration test (requires the application scaffold and authorized test database).
+- [ ] Commit the real application manifest and lockfile during the repository scaffold phase.
 
 **Current hold:** Next.js 16 is approved. Proceed with local-only package resolution and compatibility checks; do not create cloud resources, request credentials, configure secrets, run remote migrations, or deploy. Exact dependency pins remain provisional until a reproducible lockfile and checks are available.
 
@@ -403,11 +405,7 @@ A package-registry metadata check was attempted with npm for the Next.js 16 rele
 - [x] Next.js 16 approved as the application baseline.
 - [x] Documentation updated to reflect Next.js 16 and compatible React 19.
 - [x] Local Node.js/npm runtime versions inspected.
-- [ ] npm registry metadata resolution and exact dependency graph.
-- [ ] Lockfile generation and clean install.
-- [ ] Next.js/React/R3F typecheck, build, and browser-render compatibility checks.
-- [ ] Neon Realtime compile/API spike.
-- [ ] Drizzle transaction integration proof (requires separately authorized database access).
+This checkpoint is historical and is superseded by the successful GitHub-hosted dependency validation recorded in Section 10.11. The application build, browser-render, Realtime integration, and database transaction gates remain open.
 
 No external infrastructure has been created, and no credentials have been requested or configured.
 
@@ -449,9 +447,70 @@ Next.js 16's published package manifest currently declares React and React DOM p
 - [x] Current public package-page versions recorded as candidates.
 - [x] Upstream Fiber and Drei peer-dependency declarations reviewed.
 - [x] Potential React 19.3.x / Fiber peer-range mismatch flagged for artifact-level verification.
-- [ ] Published tarball metadata confirmed for exact Fiber/Drei candidates.
-- [ ] npm registry reachable from the local build environment.
-- [ ] Full dependency graph resolves without peer overrides.
-- [ ] Lockfile, clean install, typecheck, lint, unit tests, and production build pass.
+- [x] Published tarball metadata confirmed for exact Fiber/Drei candidates.
+- [x] npm registry reachable from GitHub-hosted CI.
+- [x] Full candidate dependency graph resolves without peer overrides.
+- [x] Candidate lockfile, clean install, dependency-tree inspection, and TypeScript compatibility smoke test pass.
+- [ ] Application lockfile, lint, unit tests, Next.js production build, and browser E2E remain untested.
 
-The application scaffold and lockfile remain intentionally uncreated. This avoids committing a dependency graph whose key 3D renderer peer compatibility has not been established.
+The candidate lockfile is retained as a short-lived Actions artifact, not committed as the application lockfile. The actual application scaffold and lockfile are deferred to the repository implementation phase.
+
+
+### 10.11 GitHub-hosted application dependency baseline validation — 2026-12-05
+
+The local Node.js environment could not reach npm directly, so the complete candidate graph was resolved on a GitHub-hosted Node.js 22 runner. The validation run is:
+https://github.com/ykclassic/SmartHouse/actions/runs/47498301082
+
+The run used Node.js v22.23.5 and npm 10.9.9. The expanded candidate included the full runtime stack, React/Three type packages, Tailwind v4/PostCSS, Lucide, ESLint/Next config, Vitest, jsdom, Testing Library, and Playwright. It also included `@neon/realtime-drizzle` and `ws`.
+
+**Resolved runtime versions:**
+
+| Package | Exact version |
+|---|---:|
+| `next` | 16.5.0 |
+| `react`, `react-dom` | 19.3.1 |
+| `@react-three/fiber` | 9.8.2 |
+| `@react-three/drei` | 10.7.9 |
+| `three` | 0.187.0 |
+| `@neondatabase/serverless` | 1.2.2 |
+| `drizzle-orm` / `drizzle-kit` | 0.45.4 / 0.31.11 |
+| `@neon/realtime` | 0.2.2 |
+| `@neon/realtime-react` | 0.2.0 |
+| `@neon/realtime-drizzle` | 0.2.0 |
+| `ws` | 8.23.1 |
+| `zod` | 4.6.7 |
+| `tailwindcss` / `@tailwindcss/postcss` | 4.3.5 / 4.3.5 |
+| `postcss` | 8.5.34 |
+| `lucide-react` | 1.88.0 |
+
+**Resolved development tooling:**
+
+| Package | Exact version |
+|---|---:|
+| `typescript` | 5.9.3 |
+| `@types/node` | 22.20.7 |
+| `@types/react` / `@types/react-dom` | 19.3.3 / 19.3.0 |
+| `@types/three` / `@types/ws` | 0.187.0 / 8.18.2 |
+| `eslint` / `eslint-config-next` | 9.39.5 / 16.5.0 |
+| `vitest` | 5.1.2 |
+| `@vitejs/plugin-react` | 6.3.1 |
+| `vite` | 8.4.1 |
+| `jsdom` | 27.4.0 |
+| `@testing-library/react` / `@testing-library/jest-dom` | 16.3.3 / 8.0.0 |
+| `@playwright/test` | 1.65.2 |
+
+**Compatibility findings:**
+
+- Next.js 16.5.0 accepts React 19.3.1.
+- Fiber 9.8.2 accepts React and React DOM `>=19 <19.4`; React 19.3.1 satisfies the range.
+- Drei 10.7.9 accepts Fiber `^9.0.0`, React/React DOM `^19`, and Three `>=0.159`.
+- Neon Realtime Drizzle 0.2.0 requires Drizzle ORM `>=0.45.2 <0.46.0`; Drizzle ORM 0.45.4 satisfies it.
+- Neon Realtime and its adapters require Node.js `>=20.19.0`.
+- Vitest 5.1.2 and Vite 8.4.1 require Node.js `>=22.12.0`; jsdom 27.4.0 supports `^22.12.0`. The inspected local Node.js v22.16.0 satisfies these constraints.
+- npm generated lockfile v3 with 705 package entries. Strict peer resolution passed; `npm ci --ignore-scripts`, `npm ls --all`, and the TypeScript compatibility smoke test passed. `npm ls` reported optional peer omissions for unused platform adapters and platform-specific binaries, but no unmet required dependencies.
+
+The smoke test compiled representative imports for Next.js metadata, React, Fiber Canvas, Drei OrbitControls, Three.js, Neon HTTP and WebSocket Drizzle drivers, Neon Realtime, the Drizzle adapter, `ws`, and Zod.
+
+**Limitations:** install lifecycle scripts were disabled for this dependency-only check. No Next.js application build, lint run, Vitest test execution, Playwright browser installation/E2E, browser rendering, Neon live subscription, database connection, or transaction rollback/concurrency test was performed. The generated package manifest and lockfile are temporary evidence artifacts and are not committed as the actual application manifest.
+
+The candidate dependency graph is accepted for the next repository-scaffold step. The remaining application and live-integration gates must pass before staging acceptance. No external infrastructure, credentials, secrets, remote migrations, or deployments were created or used.
