@@ -20,3 +20,14 @@ export function principalFromNeonAuthUser(userId: unknown, issuer: string): Auth
   try { principalKey(principal); return principal; }
   catch { return null; }
 }
+
+
+/** Only verified Neon Auth identities may enter the house-onboarding workflow. */
+export function principalFromVerifiedNeonAuthUser(
+  userId: unknown,
+  emailVerified: unknown,
+  issuer: string,
+): AuthenticatedPrincipal | null {
+  if (emailVerified !== true) return null;
+  return principalFromNeonAuthUser(userId, issuer);
+}
