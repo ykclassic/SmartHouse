@@ -145,6 +145,121 @@ jobs:
           EOF
           npx tsc --noEmit --strict --skipLibCheck --target ES2022 --module ESNext --moduleResolution bundler --jsx react-jsx --esModuleInterop compatibility-smoke.tsx
 
+      - name: Build a minimal Next.js and client-only 3D application
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd /tmp/smarthouse-app-baseline
+          mkdir -p app
+          cat > app/layout.tsx <<'EOF'
+          import type { ReactNode } from "react";
+          import "./globals.css";
+
+          export default function RootLayout({ children }: { children: ReactNode }) {
+            return <html lang="en"><body>{children}</body></html>;
+          }
+          EOF
+          cat > app/page.tsx <<'EOF'
+          import SceneLoader from "./scene-loader";
+
+          export default function HomePage() {
+            return <main className="min-h-screen"><h1>SmartHouse build smoke test</h1><SceneLoader /></main>;
+          }
+          EOF
+          cat > app/scene-loader.tsx <<'EOF'
+          "use client";
+
+          import dynamic from "next/dynamic";
+
+          const Scene = dynamic(() => import("./scene"), {
+            ssr: false,
+            loading: () => <p>Loading 3D scene…</p>,
+          });
+
+          export default function SceneLoader() {
+            return <Scene />;
+          }
+          EOF
+          cat > app/scene.tsx <<'EOF'
+          "use client";
+
+          import { Canvas } from "@react-three/fiber";
+          import { OrbitControls } from "@react-three/drei";
+
+          export default function Scene() {
+            return (
+              <div className="h-96 w-full">
+                <Canvas>
+                  <ambientLight />
+                  <mesh><boxGeometry args={[1, 1, 1]} /><meshStandardMaterial /></mesh>
+                  <OrbitControls />
+                </Canvas>
+              </div>
+            );
+          }
+          EOF
+          cat > app/globals.css <<'EOF'
+          @import "tailwindcss";
+          EOF
+          cat > postcss.config.mjs <<'EOF'
+          export default {
+            plugins: {
+              "@tailwindcss/postcss": {},
+            },
+          };
+          EOF
+          cat > tsconfig.json <<'EOF'
+          {
+            "compilerOptions": {
+              "target": "ES2017",
+              "lib": ["dom", "dom.iterable", "esnext"],
+              "allowJs": true,
+              "skipLibCheck": true,
+              "strict": true,
+              "noEmit": true,
+              "esModuleInterop": true,
+              "module": "esnext",
+              "moduleResolution": "bundler",
+              "resolveJsonModule": true,
+              "isolatedModules": true,
+              "jsx": "preserve",
+              "incremental": true,
+              "plugins": [{ "name": "next" }]
+            },
+            "include": ["next-env.d.ts", ".next/types/**/*.ts", "**/*.ts", "**/*.tsx"],
+            "exclude": ["node_modules"]
+          }
+          EOF
+          npm pkg set 'scripts.build=next build' 'scripts.test=vitest run'
+          cp package.json "$GITHUB_WORKSPACE/baseline-report/package.json"
+          NEXT_TELEMETRY_DISABLED=1 npm run build 2>&1 | tee "$GITHUB_WORKSPACE/baseline-report/next-build.log"
+
+      - name: Run a React 19 and jsdom component-test smoke test
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd /tmp/smarthouse-app-baseline
+          cat > vitest.config.ts <<'EOF'
+          import { defineConfig } from "vitest/config";
+          import react from "@vitejs/plugin-react";
+
+          export default defineConfig({
+            plugins: [react()],
+            test: { environment: "jsdom" },
+          });
+          EOF
+          cat > smoke.test.tsx <<'EOF'
+          import { render, screen } from "@testing-library/react";
+          import "@testing-library/jest-dom/vitest";
+          import { expect, it } from "vitest";
+
+          it("renders a React component in jsdom", () => {
+            render(<main><h1>SmartHouse test</h1></main>);
+            expect(screen.getByRole("heading", { name: "SmartHouse test" })).toBeInTheDocument();
+          });
+          EOF
+          npm test 2>&1 | tee "$GITHUB_WORKSPACE/baseline-report/vitest.log"
+
       - name: Upload application baseline evidence
         if: always()
         uses: actions/upload-artifact@v4
