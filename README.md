@@ -10,6 +10,7 @@ A browser-based smart-house simulation with a real-time 3D display and a separat
 
 - [Approved Engineering Specification](docs/engineering-spec.md)
 - [Phase 1 — Repository and Infrastructure Implementation Plan](docs/phase-1-repository-infrastructure-plan.md)
+- [Application Dependency Baseline Validation](docs/application-dependency-baseline-validation.md)
 
 ## Product surfaces
 
