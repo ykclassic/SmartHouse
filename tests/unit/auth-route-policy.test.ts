@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { isRegistrationRequestPath } from "@/lib/auth/route-policy";
+import {
+  hasValidOwnerPasswordPayload,
+  isPasswordMutationRequestPath,
+  isRegistrationRequestPath,
+} from "@/lib/auth/route-policy";
 
 describe("Neon Auth route policy", () => {
   it("blocks the registration endpoint and nested registration methods", () => {
@@ -13,5 +17,20 @@ describe("Neon Auth route policy", () => {
     expect(isRegistrationRequestPath("/api/auth/sign-out")).toBe(false);
     expect(isRegistrationRequestPath("/api/auth/session")).toBe(false);
     expect(isRegistrationRequestPath("/api/auth/sign-up-extra")).toBe(false);
+  });
+
+  it("identifies password reset and change endpoints", () => {
+    expect(isPasswordMutationRequestPath("/api/auth/reset-password")).toBe(true);
+    expect(isPasswordMutationRequestPath("/api/auth/change-password")).toBe(true);
+    expect(isPasswordMutationRequestPath("/api/auth/sign-in/email")).toBe(false);
+  });
+
+  it("enforces the password length policy at the server boundary", () => {
+    expect(hasValidOwnerPasswordPayload({ newPassword: "correct-horse-battery" })).toBe(true);
+    expect(hasValidOwnerPasswordPayload({ newPassword: "short" })).toBe(false);
+    expect(hasValidOwnerPasswordPayload({ newPassword: "x".repeat(129) })).toBe(false);
+    expect(hasValidOwnerPasswordPayload({ password: "correct-horse-battery" })).toBe(false);
+    expect(hasValidOwnerPasswordPayload(null)).toBe(false);
+    expect(hasValidOwnerPasswordPayload("not-json-object")).toBe(false);
   });
 });
