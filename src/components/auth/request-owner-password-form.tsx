@@ -56,14 +56,14 @@ export function RequestOwnerPasswordForm() {
   return (
     <form onSubmit={handleSubmit} className="mt-8 space-y-5">
       <label className="block space-y-2 text-sm">
-        <span className="text-slate-300">Owner email</span>
+        <span className="text-slate-300">Account email</span>
         <input autoComplete="email" className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-3 text-slate-100 outline-none focus:border-cyan-500" type="email" required maxLength={320} value={email} onChange={(event) => setEmail(event.target.value)} />
       </label>
       {error ? <p className="text-sm text-rose-300" role="alert">{error}</p> : null}
       <button className="w-full rounded-lg bg-cyan-500 px-4 py-3 font-semibold text-slate-950 disabled:cursor-not-allowed disabled:opacity-60" type="submit" disabled={pending}>
-        {pending ? "Sending code…" : "Send password setup code"}
+        {pending ? "Sending code…" : "Send password reset code"}
       </button>
-      <p className="text-xs leading-5 text-slate-500">For the initial owner, verify the email address first. This flow does not create accounts or grant house permissions.</p>
+      <p className="text-xs leading-5 text-slate-500">This flow resets a password for an existing account. It does not create accounts or grant house permissions.</p>
       <Link href="/auth/verify-email" className="block text-sm text-cyan-400">Verify owner email</Link>
     </form>
   );
