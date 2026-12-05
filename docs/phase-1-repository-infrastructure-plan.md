@@ -459,7 +459,7 @@ The candidate lockfile is retained as a short-lived Actions artifact, not commit
 ### 10.11 GitHub-hosted application dependency baseline validation — 2026-12-05
 
 The local Node.js environment could not reach npm directly, so the complete candidate graph was resolved on a GitHub-hosted Node.js 22 runner. The validation run is:
-https://github.com/ykclassic/SmartHouse/actions/runs/47498301082
+https://github.com/ykclassic/SmartHouse/actions/runs/47498669852
 
 The run used Node.js v22.23.5 and npm 10.9.9. The expanded candidate included the full runtime stack, React/Three type packages, Tailwind v4/PostCSS, Lucide, ESLint/Next config, Vitest, jsdom, Testing Library, and Playwright. It also included `@neon/realtime-drizzle` and `ws`.
 
