@@ -1,22 +1,56 @@
 import { describe, expect, it } from "vitest";
 import {
   hasValidOwnerPasswordPayload,
+  hasValidRegistrationPayload,
+  isAllowedEmailRegistrationPath,
   isPasswordMutationRequestPath,
   isRegistrationRequestPath,
 } from "@/lib/auth/route-policy";
 
 describe("Neon Auth route policy", () => {
-  it("blocks the registration endpoint and nested registration methods", () => {
+  it("allows only the email/password registration endpoint", () => {
     expect(isRegistrationRequestPath("/api/auth/sign-up")).toBe(true);
     expect(isRegistrationRequestPath("/api/auth/sign-up/email")).toBe(true);
     expect(isRegistrationRequestPath("/api/auth/sign-up/username")).toBe(true);
+    expect(isAllowedEmailRegistrationPath("/api/auth/sign-up/email")).toBe(true);
+    expect(isAllowedEmailRegistrationPath("/api/auth/sign-up")).toBe(false);
+    expect(isAllowedEmailRegistrationPath("/api/auth/sign-up/username")).toBe(false);
   });
 
-  it("allows sign-in, sign-out, and unrelated routes", () => {
+  it("does not classify sign-in, sign-out, or unrelated routes as registration", () => {
     expect(isRegistrationRequestPath("/api/auth/sign-in/email")).toBe(false);
     expect(isRegistrationRequestPath("/api/auth/sign-out")).toBe(false);
     expect(isRegistrationRequestPath("/api/auth/session")).toBe(false);
     expect(isRegistrationRequestPath("/api/auth/sign-up-extra")).toBe(false);
+  });
+
+  it("validates registration name, email, and password at the server boundary", () => {
+    expect(hasValidRegistrationPayload({
+      name: "Test Owner",
+      email: "owner@example.com",
+      password: "correct-horse-battery",
+    })).toBe(true);
+    expect(hasValidRegistrationPayload({
+      name: " ",
+      email: "owner@example.com",
+      password: "correct-horse-battery",
+    })).toBe(false);
+    expect(hasValidRegistrationPayload({
+      name: "Test Owner",
+      email: "not-an-email",
+      password: "correct-horse-battery",
+    })).toBe(false);
+    expect(hasValidRegistrationPayload({
+      name: "Test Owner",
+      email: "owner@example.com",
+      password: "short",
+    })).toBe(false);
+    expect(hasValidRegistrationPayload({
+      name: "x".repeat(101),
+      email: "owner@example.com",
+      password: "correct-horse-battery",
+    })).toBe(false);
+    expect(hasValidRegistrationPayload(null)).toBe(false);
   });
 
   it("identifies all password reset and change endpoints", () => {
