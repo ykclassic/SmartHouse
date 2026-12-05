@@ -39,8 +39,8 @@ jobs:
         run: npm run lint
       - name: Unit tests
         run: npm test
-      - name: Apply migration to ephemeral PostgreSQL
-        run: npm run db:migrate
+      - name: Apply reviewed SQL migration to ephemeral PostgreSQL
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f drizzle/0000_initial_schema.sql
       - name: Verify migration and database constraints
         run: |
           npm run db:check
