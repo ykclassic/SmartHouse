@@ -99,7 +99,9 @@ The temporary manifest uses compatible semver ranges; the generated lockfile rec
 | Lockfile generation | Pass | npm lockfile v3; 705 package entries |
 | Clean dependency installation | Pass | `npm ci --ignore-scripts` |
 | Dependency tree inspection | Pass | `npm ls --all`; no unmet required dependencies |
-| TypeScript compatibility smoke test | Pass | Representative imports and JSX compiled |\n| Minimal Next.js production build | Pass | Next 16.5.0 + React 19.3.1 + Tailwind v4 + dynamically loaded client-only R3F/Drei scene compiled and prerendered |\n| React component-test smoke test | Pass | Vitest 5.1.2 + React Testing Library + jsdom 27.4.0; 1 test passed |
+| TypeScript compatibility smoke test | Pass | Representative imports and JSX compiled |
+| Minimal Next.js production build | Pass | Next 16.5.0 + React 19.3.1 + Tailwind v4 + dynamically loaded client-only R3F/Drei scene compiled and prerendered |
+| React component-test smoke test | Pass | Vitest 5.1.2 + React Testing Library + jsdom 27.4.0; 1 test passed |
 
 Evidence artifact: `application-dependency-baseline` attached to the linked GitHub Actions run. It contains the temporary manifest, lockfile, package metadata, and `npm ls` output. GitHub retains the artifact for 14 days from the run.
 
@@ -114,7 +116,9 @@ These are intentionally not claimed as passed:
 5. Render the 3D scene in a real browser and validate WebGL behavior, resource disposal, and measured frame performance; the Next build smoke test only verifies compilation and prerendering.
 6. Exercise Neon Realtime's documented API end-to-end, including server authorization, sealed-query creation/renewal, session isolation, and reconnect behavior.
 7. Prove the WebSocket-backed Drizzle transaction strategy against an explicitly authorized test database, including state-plus-event atomicity, rollback, and concurrent writes.
-8. Run a security/dependency audit separately. The dependency validation intentionally used `--no-audit`.\n\nThe first Vitest smoke run passed but emitted a Vite native config-loader warning because the temporary config used a `.ts` extension with ESM syntax. The workflow was updated to use `vitest.config.mts`; a follow-up run for that warning-only adjustment is in progress.
+8. Run a security/dependency audit separately. The dependency validation intentionally used `--no-audit`.
+
+The first Vitest smoke run passed but emitted a Vite native config-loader warning because the temporary config used a `.ts` extension with ESM syntax. The workflow was updated to use `vitest.config.mts`; a follow-up run for that warning-only adjustment is in progress.
 
 ## 7. Provisioning boundary
 
