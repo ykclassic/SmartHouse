@@ -19,7 +19,7 @@ A browser-based simulated smart house with a real-time 3D display and a separate
 - `/auth/sign-up` — testing-only email/password account creation.
 - `/auth/sign-in` — owner sign-in.
 - `/auth/verify-email` — verify the email address for a newly registered account.
-- `/auth/forgot-password` — request a password setup/reset OTP.
+- `/auth/forgot-password` — request a password reset OTP.
 - `/auth/reset-password` — enter the OTP and create a password.
 - `/api/health` — process health endpoint; does not imply database connectivity.
 
