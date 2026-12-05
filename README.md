@@ -16,8 +16,9 @@ A browser-based simulated smart house with a real-time 3D display and a separate
 - `/` — application launcher.
 - `/display` — read-only display entry point; waits for an authorized display session.
 - `/remote` — controller entry point; waits for configured authentication.
+- `/auth/sign-up` — testing-only email/password account creation.
 - `/auth/sign-in` — owner sign-in.
-- `/auth/verify-email` — send and verify an email OTP for the pre-provisioned owner identity.
+- `/auth/verify-email` — verify the email address for a newly registered account.
 - `/auth/forgot-password` — request a password setup/reset OTP.
 - `/auth/reset-password` — enter the OTP and create a password.
 - `/api/health` — process health endpoint; does not imply database connectivity.
@@ -37,11 +38,19 @@ Next.js 16 App Router, React 19, TypeScript strict mode, Tailwind CSS 4, Drizzle
 
 ## Owner authentication and account setup
 
-Neon Auth is the selected owner identity provider. Owner routes are protected by Neon Auth session middleware and server-side session checks. The same-origin auth API proxy explicitly blocks sign-up requests; there is no public registration form or public owner-bootstrap endpoint.
+Neon Auth is the selected owner identity provider. Owner routes are protected by Neon Auth session middleware and server-side session checks. The same-origin auth API proxy permits only the validated email/password sign-up endpoint for this testing environment; other registration methods are rejected. Registration requires a name, valid email, and 12–128 character password.
 
-The initial owner identity is provisioned through the approved Neon Auth administration process. The owner can verify email ownership using the Email OTP `email-verification` flow, then request a separate `forget-password` OTP and create a password directly through Neon Auth. The UI and same-origin auth proxy enforce a 12–128 character password policy. Passwords and OTPs are not stored by SmartHouse.
+### Testing onboarding
 
-A verified Neon Auth identity does **not** automatically receive a house-owner role. The application database membership record remains authoritative. Controller and display access remain separate, role-scoped bearer credentials. Never expose Neon Auth cookie secrets or database credentials to browser code.
+Each testing user can register an account, verify the email using the Email OTP `email-verification` flow, and sign in. After a verified session is established, the application atomically creates the user's first house and active owner membership. Repeated or concurrent onboarding requests reuse the same house. The owner principal is derived from the verified Neon Auth user ID and issuer, never from client-supplied identity fields.
+
+The application does not create a house or owner membership for an unverified identity. Database membership remains authoritative for all house access. Controller and display access remain separate, role-scoped bearer credentials. Passwords and OTPs are handled by Neon Auth and are not persisted by SmartHouse.
+
+### Production onboarding
+
+Public self-registration is a temporary testing mechanism, not the production account model. Production onboarding, identity proofing, house creation/claiming, invitations, and account recovery will be designed and reviewed separately before production use. Do not treat the testing sign-up page as production-ready onboarding.
+
+Never expose Neon Auth cookie secrets or database credentials to browser code.
 
 ## Development infrastructure status
 
