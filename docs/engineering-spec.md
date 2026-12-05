@@ -1,6 +1,6 @@
 # Smart House 3D Agent — Approved Engineering Specification
 
-**Version:** 2.0  
+**Version:** 2.1  
 **Status:** Approved for implementation planning  
 **Last reviewed:** 2026-12-05
 
@@ -17,7 +17,7 @@ The first release simulates house behavior. It does not control physical devices
 
 | Area | Approved technology |
 |---|---|
-| Application | Next.js 15 App Router, React, TypeScript |
+| Application | Next.js 16 App Router, React 19, TypeScript |
 | Styling and icons | Tailwind CSS, lucide-react |
 | Database | Neon PostgreSQL |
 | Database access | `@neondatabase/serverless`, Drizzle ORM |
@@ -272,5 +272,6 @@ The following decisions are approved:
 - Drizzle Kit generated and version-controlled migrations.
 - Vercel preview first; production after staging acceptance.
 - Adaptive rendering with a measurable 60 FPS target on reference hardware.
+- Next.js 16 App Router with a compatible React 19 release, replacing the originally approved Next.js 15 baseline. This change was explicitly approved on 2026-12-05 before dependency resolution.
 
 **Current authorization:** documentation and planning only. No infrastructure provisioning, remote database changes, secret configuration, or deployment is authorized by this specification.
