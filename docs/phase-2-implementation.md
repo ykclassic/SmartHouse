@@ -53,21 +53,23 @@ The password setup/reset UI requires 12–128 characters and confirmation. The s
 
 Read back from the dedicated development branch:
 - Email/password authentication enabled.
-- New-user sign-up disabled.
+- New-user sign-up enabled for the development/testing branch only.
 - Email verification required; OTP method selected.
+- Verification email sent on sign-up and sign-in.
+- Automatic sign-in after verification enabled.
 - Verification on sign-in enabled.
 - Automatic sign-in after verification enabled.
 - Session revocation after password reset enabled.
 - Shared Neon email provider configured.
 - Localhost and the SmartHouse development Preview origin are trusted.
-- The pre-provisioned owner identity exists; the owner still needs to complete email verification and password setup through the updated Preview.
+- Development self-registration is enabled after the application-side route validation and verified-owner provisioning safeguards were committed.
 
 Neon's shared email provider supports OTP verification and password reset; the dedicated test-email operation is not supported by that provider. Delivery and rate limits must therefore be validated through the actual owner email flow. A custom SMTP provider is a production-readiness decision, not part of this implementation.
 
 ### Runtime acceptance still required
 
 The following have not yet been accepted:
-- Fresh complete CI on the current owner account setup commits, including confirmation that the installed @neon/auth version exposes the Email OTP reset method.
+- Fresh complete CI on the current owner account setup commits, including confirmation that the installed @neon/auth version exposes the Email OTP reset method and the email/password sign-up method.
 - Deployed Preview checks against the current branch head.
 - Successful OTP delivery and email verification by the owner.
 - Successful password creation using the separate forget-password OTP.
