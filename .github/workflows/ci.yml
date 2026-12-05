@@ -41,6 +41,10 @@ jobs:
         run: npm test
       - name: Apply migration to ephemeral PostgreSQL
         run: npm run db:migrate
+      - name: Verify migration and database constraints
+        run: |
+          npm run db:check
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/integration/schema-smoke.sql
       - name: Production build
         run: npm run build
       - name: Upload generated lockfile evidence
