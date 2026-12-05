@@ -18,6 +18,7 @@ describe("Neon Auth configuration", () => {
 
   it("rejects a missing auth URL", () => {
     expect(() => readNeonAuthConfig({
+      NODE_ENV: "test",
       NEON_AUTH_COOKIE_SECRET: secret,
     } as NodeJS.ProcessEnv)).toThrow("NEON_AUTH_BASE_URL is required");
   });
