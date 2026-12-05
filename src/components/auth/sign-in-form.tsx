@@ -51,7 +51,7 @@ export function SignInForm() {
         </button>
       </form>
       <div className="flex flex-wrap justify-between gap-3 text-sm">
-        <Link href="/auth/forgot-password" className="text-cyan-400">Set up or reset password</Link>
+        <Link href="/auth/forgot-password" className="text-cyan-400">Forgot password?</Link>
         <Link href="/auth/verify-email" className="text-cyan-400">Verify email</Link>
       </div>
       <p className="text-xs leading-5 text-slate-500">
