@@ -283,3 +283,103 @@ This is a separate decision after Phase 1. No action in this plan implies permis
 - [ ] User explicitly approves any move from planning to provisioning.
 
 **Phase 1 completion does not authorize provisioning or deployment.**
+
+
+---
+
+## 10. Compatibility review update — 2026-12-05
+
+This update records current official documentation and package-registry findings gathered after the initial plan was committed. It supersedes earlier assumptions where noted. It does not change the approved engineering specification by itself.
+
+### 10.1 Framework lifecycle finding: Next.js 15 should not be the default for a new build
+
+The official Next.js support policy currently lists Next.js 16 as Active LTS and Next.js 15 as Maintenance LTS. The policy states that security releases for Next.js 15 are scheduled only through **2027-01-31**. Since this repository is empty and implementation has not started, choosing Next.js 15 now would start a new project on a major version approaching the end of its security-support window.
+
+**Engineering recommendation:** change the planned baseline to **Next.js 16.x**, with a compatible React 19.x release, after explicit approval. This is a recommendation, not an automatic change to the already-approved Next.js 15 specification.
+
+Next.js 16 requires Node.js 20.9 or newer and TypeScript 5.1 or newer. It uses Turbopack by default for development and production builds; do not carry forward Webpack-specific configuration without testing it.
+
+Sources:
+- Next.js support policy: https://nextjs.org/support-policy
+- Next.js 16 upgrade guide: https://nextjs.org/docs/app/guides/upgrading/version-16
+- Next.js 16 release notes: https://nextjs.org/blog/next-16
+
+**Decision gate:** user approval is required before changing the approved Next.js 15 baseline to Next.js 16. If Next.js 15 is retained, the project must record the short remaining support runway and an upgrade plan before any public deployment.
+
+### 10.2 React Three Fiber compatibility
+
+The current Fiber v9 package metadata declares React and React DOM peer requirements of `>=19 <19.4`, and Three.js `>=0.156`. This is compatible with a React 19 release within that range, subject to the exact Next.js-selected React version.
+
+Sources:
+- Fiber package metadata: https://github.com/pmndrs/react-three-fiber/blob/master/packages/fiber/package.json
+- Fiber package listing: https://www.npmjs.com/package/@react-three/fiber
+
+Drei must be selected from a release whose peer dependencies explicitly accept the selected Fiber, React, React DOM, and Three versions. The package is an add-on layer, not a reason to override peer dependency conflicts. Verify the exact published package manifest in the lockfile-generation run.
+
+### 10.3 Neon Realtime package and authorization findings
+
+Neon's current SDK monorepo identifies these separately published packages:
+
+- `@neon/realtime` — backend and browser live-query SDK.
+- `@neon/realtime-react` — React provider/hooks.
+- `@neon/realtime-drizzle` — Drizzle adapter.
+
+Source: https://github.com/neondatabase/neon-pkgs
+
+The initial dependency list omitted the Drizzle adapter. Add it to the candidate package set if the implementation uses the Drizzle-backed query definition path. The SDK spike must test the exact installed versions and API exports; package names alone do not establish API compatibility.
+
+The current Neon Realtime guidance confirms that sealed queries are bearer tokens, must be sent over HTTPS, and must not be put in URLs, logs, or persistent browser storage. Query renewal must preserve the same SQL and parameter values. In a Next.js application, the current guidance recommends renewing from a Route Handler rather than a Server Action because Server Actions execute one at a time.
+
+Sources:
+- Neon SDK monorepo: https://github.com/neondatabase/neon-pkgs
+- Neon Realtime collection guidance: https://tanstack.com/db/latest/docs/collections/neon-realtime-collection
+- Neon Realtime implementation guidance: https://skillsdocs.com/neondatabase/agent-skills/neon-realtime
+
+### 10.4 Neon + Drizzle transaction driver decision
+
+Drizzle's official Neon guide distinguishes the drivers:
+
+- Neon HTTP is faster for single, non-interactive queries/transactions.
+- The WebSocket-based Neon serverless driver supports session and interactive transaction use cases.
+- In Node.js, WebSocket setup may require the `ws` and `bufferutil` packages and explicit WebSocket configuration.
+
+Source: https://orm.drizzle.team/docs/connect-neon
+
+**Recommendation:** use Neon HTTP only for operations that do not require a multi-statement interactive transaction. For the approved atomic state-plus-event write, prove the transaction behavior with the WebSocket-based driver in the intended Vercel runtime, including cold starts, connection lifecycle, rollback, and concurrent writes. Do not assume that an HTTP batch or Promise.all is equivalent to a database transaction.
+
+### 10.5 Candidate dependency baseline — not yet pinned
+
+| Package | Candidate major / lane | Status |
+|---|---|---|
+| `next` | 16.x | Recommended pending user approval |
+| `react`, `react-dom` | React 19.x, same exact version, within Fiber peer range | Required |
+| `@react-three/fiber` | 9.x | Peer range verified at package metadata level |
+| `@react-three/drei` | Stable release compatible with Fiber 9 / React 19 | Exact manifest verification required |
+| `three` | Stable release meeting Fiber and Drei peer ranges | Exact manifest verification required |
+| `@neondatabase/serverless` | Stable release | Driver runtime test required |
+| `drizzle-orm`, `drizzle-kit` | Compatible stable pair | Migration and transaction tests required |
+| `@neon/realtime` | Stable SDK release | API spike required |
+| `@neon/realtime-react` | Stable React integration release | API spike required |
+| `@neon/realtime-drizzle` | Stable Drizzle adapter release | Add to candidate stack; API spike required |
+| `zod` | Stable release | Pin after app/API schema design |
+| Tailwind CSS | Choose one stable major and matching integration | Do not mix v3/v4 setup |
+| Vitest / Playwright | Stable compatible releases | CI install/run test required |
+
+Do not publish exact patch pins based only on a web page's current tag: the actual reproducible dependency graph must come from a clean package-manager resolution, package manifests, peer-dependency inspection, and committed lockfile. That command-line verification has not yet been completed.
+
+### 10.6 Updated Phase 1 status
+
+- [x] Repository existence and empty initial state verified.
+- [x] Initial architecture and repository plan committed.
+- [x] Next.js support lifecycle risk identified.
+- [x] Neon Realtime adapter package identified.
+- [x] Neon sealed-query token handling and renewal constraints identified.
+- [x] Drizzle Neon HTTP vs WebSocket transaction distinction verified.
+- [ ] User decision: retain Next.js 15 or approve Next.js 16.
+- [ ] Clean install and exact peer-dependency verification.
+- [ ] Local Next.js/React/R3F build and browser-render spike.
+- [ ] Drizzle transaction rollback/concurrency spike (requires a database; no external DB may be created until separately authorized).
+- [ ] Neon Realtime API compile-only spike and later authorized integration test.
+- [ ] Exact lockfile and CI run.
+
+**Current hold:** do not scaffold the full app or lock the dependency graph until the Next.js major-version decision is recorded. No external resources have been created, and no credentials have been requested or configured.
