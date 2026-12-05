@@ -4,10 +4,18 @@ import { eq } from "drizzle-orm";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { pool } from "../helpers/test-db";
 
+const { getRecentOwnerAuthorizationContext } = vi.hoisted(() => ({
+  getRecentOwnerAuthorizationContext: vi.fn(),
+}));
+
 vi.mock("@/db", async () => {
   const { db } = await import("../helpers/test-db");
   return { db };
 });
+
+vi.mock("@/lib/auth/owner-auth.service", () => ({
+  getRecentOwnerAuthorizationContext,
+}));
 
 import { houseMembers, sessionCredentials } from "@/db/schema";
 import { AppError } from "@/lib/errors";
@@ -42,6 +50,7 @@ integration("backend PostgreSQL integration and security contract", () => {
       subject: `owner-${randomUUID()}`,
     };
     ownerContext = { principal: owner, authenticatedAt: new Date() };
+    vi.mocked(getRecentOwnerAuthorizationContext).mockResolvedValue(ownerContext);
     const session = await createHouseSession(owner);
     sessionId = session.sessionId;
   });
@@ -109,7 +118,6 @@ integration("backend PostgreSQL integration and security contract", () => {
     const controller = await addMember("controller");
     const issued = await issueSessionCredential(
       sessionId,
-      ownerContext,
       controller.id,
       "controller",
       new Date(Date.now() + 60 * 60 * 1000),
@@ -131,13 +139,12 @@ integration("backend PostgreSQL integration and security contract", () => {
       credentialType: "controller",
     });
 
-    expect(await revokeSessionCredential(sessionId, ownerContext, issued.id)).toBe(true);
+    expect(await revokeSessionCredential(sessionId, issued.id)).toBe(true);
     expect(await resolveSessionCredential(issued.token)).toBeNull();
-    expect(await revokeSessionCredential(sessionId, ownerContext, issued.id)).toBe(false);
+    expect(await revokeSessionCredential(sessionId, issued.id)).toBe(false);
 
     const expiring = await issueSessionCredential(
       sessionId,
-      ownerContext,
       controller.id,
       "controller",
       new Date(Date.now() + 60 * 60 * 1000),
@@ -159,27 +166,29 @@ integration("backend PostgreSQL integration and security contract", () => {
     await expect(
       issueSessionCredential(
         sessionId,
-        ownerContext,
         controller.id,
         "display",
         new Date(Date.now() + 60_000),
       ),
     ).rejects.toMatchObject({ code: "FORBIDDEN" });
 
+    vi.mocked(getRecentOwnerAuthorizationContext).mockResolvedValue({
+      principal: controllerPrincipal,
+      authenticatedAt: new Date(),
+    });
     await expect(
       issueSessionCredential(
         sessionId,
-        { principal: controllerPrincipal, authenticatedAt: new Date() },
         controller.id,
         "controller",
         new Date(Date.now() + 60_000),
       ),
     ).rejects.toMatchObject({ code: "FORBIDDEN" });
+    vi.mocked(getRecentOwnerAuthorizationContext).mockResolvedValue(ownerContext);
 
     await expect(
       issueSessionCredential(
         sessionId,
-        ownerContext,
         controller.id,
         "controller",
         new Date(Date.now() - 1_000),
@@ -193,25 +202,26 @@ integration("backend PostgreSQL integration and security contract", () => {
       principal: owner,
       authenticatedAt: new Date(Date.now() - 6 * 60 * 1000),
     };
+    vi.mocked(getRecentOwnerAuthorizationContext).mockResolvedValue(staleOwner);
     await expect(
       issueSessionCredential(
         sessionId,
-        staleOwner,
         controller.id,
         "controller",
         new Date(Date.now() + 60 * 1000),
       ),
     ).rejects.toMatchObject({ code: "REAUTHENTICATION_REQUIRED", status: 401 });
 
+    vi.mocked(getRecentOwnerAuthorizationContext).mockResolvedValue(ownerContext);
     const issued = await issueSessionCredential(
       sessionId,
-      ownerContext,
       controller.id,
       "controller",
       new Date(Date.now() + 60 * 1000),
     );
+    vi.mocked(getRecentOwnerAuthorizationContext).mockResolvedValue(staleOwner);
     await expect(
-      revokeSessionCredential(sessionId, staleOwner, issued.id),
+      revokeSessionCredential(sessionId, issued.id),
     ).rejects.toMatchObject({ code: "REAUTHENTICATION_REQUIRED", status: 401 });
   });
 

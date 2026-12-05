@@ -3,8 +3,7 @@ import { and, eq, gt, isNull } from "drizzle-orm";
 import { db } from "@/db";
 import { houseMembers, sessionCredentials } from "@/db/schema";
 import { AppError } from "@/lib/errors";
-import type { OwnerAuthorizationContext } from "@/lib/auth/owner-context";
-import { assertRecentAuthentication } from "@/lib/auth/owner-context";
+import { getRecentOwnerAuthorizationContext } from "@/lib/auth/owner-auth.service";
 import { requireSessionRole } from "./authorization.service";
 
 export type ShareCredentialType = "controller" | "display";
@@ -19,12 +18,11 @@ function hashCredential(token: string): string {
  */
 export async function issueSessionCredential(
   sessionId: string,
-  owner: OwnerAuthorizationContext,
   memberId: string,
   credentialType: ShareCredentialType,
   expiresAt: Date,
 ) {
-  assertRecentAuthentication(owner.authenticatedAt);
+  const owner = await getRecentOwnerAuthorizationContext();
   await requireSessionRole(sessionId, owner.principal, ["owner"]);
 
   if (!(expiresAt instanceof Date) || !Number.isFinite(expiresAt.getTime()) || expiresAt <= new Date()) {
