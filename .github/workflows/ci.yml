@@ -42,10 +42,10 @@ jobs:
       - name: Unit tests
         run: npm test
       - name: Apply reviewed SQL migration to ephemeral PostgreSQL
-        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f drizzle/0000_initial_schema.sql
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f drizzle/0000_easy_wolverine.sql
       - name: Verify migration and database constraints
         run: |
-          DRIZZLE_OUT=/tmp/drizzle-generated npm run db:check
+          npm run db:check
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/integration/schema-smoke.sql
       - name: Production build
         run: npm run build
