@@ -13,6 +13,10 @@ export default function HomePage() {
           <h2 className="text-xl font-semibold">Owner access</h2>
           <p className="text-sm text-slate-400">Sign in to the owner surface.</p>
         </Link>
+        <Link className="rounded-2xl border border-cyan-700 bg-cyan-950/30 p-6" href="/auth/sign-up">
+          <h2 className="text-xl font-semibold">Create testing account</h2>
+          <p className="text-sm text-slate-400">Register, verify your email, and create your own house.</p>
+        </Link>
         <Link className="rounded-2xl border border-slate-700 bg-slate-900 p-6" href="/display">
           <h2 className="text-xl font-semibold">3D Display</h2>
           <p className="text-sm text-slate-400">Read-only visualization.</p>
