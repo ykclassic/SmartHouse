@@ -18,7 +18,9 @@ export function isRegistrationRequestPath(pathname: string): boolean {
 export function isTestingSelfRegistrationEnabled(
   env: Partial<Pick<NodeJS.ProcessEnv, "NODE_ENV" | "VERCEL_ENV">> = process.env,
 ): boolean {
-  return env.NODE_ENV !== "production" || env.VERCEL_ENV === "preview";
+  return env.NODE_ENV === "development" ||
+    env.NODE_ENV === "test" ||
+    (env.NODE_ENV === "production" && env.VERCEL_ENV === "preview");
 }
 
 /** The testing onboarding permits only Better Auth's email/password registration method. */
