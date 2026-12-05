@@ -39,7 +39,7 @@ Neon Auth (Managed Better Auth) is the selected owner identity provider. The imp
 
 For the testing environment, the same-origin auth proxy permits only POST `/api/auth/sign-up/email`. It validates a non-empty name (1–100 characters), email address, and password (12–128 characters); unsupported sign-up methods and malformed payloads are rejected. The account form calls Neon Auth email/password registration, requests an Email OTP, and sends the user to the email verification screen.
 
-Email verification uses the `email-verification` OTP method. An unverified identity cannot enter the owner onboarding path. After successful verification and sign-in, the owner page derives the principal from the verified Neon Auth user ID and configured issuer. It never trusts an email address, owner ID, or session ID submitted by the browser.
+Email verification uses the `email-verification` OTP method. An unverified identity cannot enter the owner onboarding path. After successful verification, Neon Auth automatically establishes a session on the development branch and the verification page navigates to the protected owner route. The owner page derives the principal from the verified Neon Auth user ID and configured issuer. It never trusts an email address, owner ID, or session ID submitted by the browser.
 
 The first house and owner membership are inserted in one PostgreSQL transaction. A transaction-scoped advisory lock keyed by the issuer-scoped principal serializes concurrent first-login requests. The service returns the existing house on retries, creates an active owner membership if the first house exists without one, and fails closed if an existing owner membership is revoked or has a different role. House authorization still requires a matching active membership; cross-tenant access returns the same not-found response as an unknown house.
 
@@ -51,18 +51,17 @@ The password setup/reset UI requires 12–128 characters and confirmation. The s
 
 ### Current development Neon Auth configuration
 
-Read back from the dedicated development branch:
+Read back from the dedicated development branch after the application-side registration and ownership safeguards were committed:
 - Email/password authentication enabled.
-- New-user sign-up enabled for the development/testing branch only.
+- New-user sign-up enabled on the development/testing branch.
 - Email verification required; OTP method selected.
 - Verification email sent on sign-up and sign-in.
-- Automatic sign-in after verification enabled.
-- Verification on sign-in enabled.
 - Automatic sign-in after verification enabled.
 - Session revocation after password reset enabled.
 - Shared Neon email provider configured.
 - Localhost and the SmartHouse development Preview origin are trusted.
-- Development self-registration is enabled after the application-side route validation and verified-owner provisioning safeguards were committed.
+
+These settings apply only to the dedicated development branch. Production authentication configuration remains unchanged.
 
 Neon's shared email provider supports OTP verification and password reset; the dedicated test-email operation is not supported by that provider. Delivery and rate limits must therefore be validated through the actual owner email flow. A custom SMTP provider is a production-readiness decision, not part of this implementation.
 
