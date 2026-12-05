@@ -3,11 +3,20 @@ import {
   hasValidOwnerPasswordPayload,
   hasValidRegistrationPayload,
   isAllowedEmailRegistrationPath,
+  isTestingSelfRegistrationEnabled,
   isPasswordMutationRequestPath,
   isRegistrationRequestPath,
 } from "@/lib/auth/route-policy";
 
 describe("Neon Auth route policy", () => {
+  it("enables self-registration only outside production or on Vercel Preview", () => {
+    expect(isTestingSelfRegistrationEnabled({ NODE_ENV: "development" })).toBe(true);
+    expect(isTestingSelfRegistrationEnabled({ NODE_ENV: "test" })).toBe(true);
+    expect(isTestingSelfRegistrationEnabled({ NODE_ENV: "production", VERCEL_ENV: "preview" })).toBe(true);
+    expect(isTestingSelfRegistrationEnabled({ NODE_ENV: "production", VERCEL_ENV: "production" })).toBe(false);
+    expect(isTestingSelfRegistrationEnabled({ NODE_ENV: "production" })).toBe(false);
+  });
+
   it("allows only the email/password registration endpoint", () => {
     expect(isRegistrationRequestPath("/api/auth/sign-up")).toBe(true);
     expect(isRegistrationRequestPath("/api/auth/sign-up/email")).toBe(true);
