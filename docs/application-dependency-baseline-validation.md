@@ -2,7 +2,7 @@
 
 **Repository:** `ykclassic/SmartHouse`  
 **Branch:** `chore/application-dependency-baseline`  
-**Validation commit:** `c1147baf382f97f12ab0151a2a1c068a2f649f33`  
+**Validation commit:** `c06bd5632d0dd033635fc66964c9a6f292623924`  
 **GitHub Actions run:** https://github.com/ykclassic/SmartHouse/actions/runs/47498301082  
 **Date:** 2026-12-05  
 **Status:** Candidate dependency graph validated; application build and integration acceptance remain open.
@@ -118,7 +118,7 @@ These are intentionally not claimed as passed:
 7. Prove the WebSocket-backed Drizzle transaction strategy against an explicitly authorized test database, including state-plus-event atomicity, rollback, and concurrent writes.
 8. Run a security/dependency audit separately. The dependency validation intentionally used `--no-audit`.
 
-The first Vitest smoke run passed but emitted a Vite native config-loader warning because the temporary config used a `.ts` extension with ESM syntax. The workflow was updated to use `vitest.config.mts`; a follow-up run for that warning-only adjustment is in progress.
+The first Vitest smoke run passed but emitted a Vite native config-loader warning because the temporary config used a `.ts` extension with ESM syntax. The workflow was updated to use `vitest.config.mts`; the follow-up run passed without that warning.
 
 ## 7. Provisioning boundary
 
