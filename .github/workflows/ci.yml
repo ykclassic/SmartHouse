@@ -45,7 +45,7 @@ jobs:
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f drizzle/0000_initial_schema.sql
       - name: Verify migration and database constraints
         run: |
-          npm run db:check
+          DRIZZLE_OUT=/tmp/drizzle-generated npm run db:check
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/integration/schema-smoke.sql
       - name: Production build
         run: npm run build
