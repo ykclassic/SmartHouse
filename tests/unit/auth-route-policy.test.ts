@@ -15,6 +15,7 @@ describe("Neon Auth route policy", () => {
     expect(isTestingSelfRegistrationEnabled({ NODE_ENV: "production", VERCEL_ENV: "preview" })).toBe(true);
     expect(isTestingSelfRegistrationEnabled({ NODE_ENV: "production", VERCEL_ENV: "production" })).toBe(false);
     expect(isTestingSelfRegistrationEnabled({ NODE_ENV: "production" })).toBe(false);
+    expect(isTestingSelfRegistrationEnabled({})).toBe(false);
   });
 
   it("allows only the email/password registration endpoint", () => {
