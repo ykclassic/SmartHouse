@@ -239,7 +239,7 @@ jobs:
         run: |
           set -euo pipefail
           cd /tmp/smarthouse-app-baseline
-          cat > vitest.config.ts <<'EOF'
+          cat > vitest.config.mts <<'EOF'
           import { defineConfig } from "vitest/config";
           import react from "@vitejs/plugin-react";
 
