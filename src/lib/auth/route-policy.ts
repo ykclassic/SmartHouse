@@ -16,7 +16,7 @@ export function isRegistrationRequestPath(pathname: string): boolean {
  * Production builds fail closed even if the Neon Auth provider is misconfigured.
  */
 export function isTestingSelfRegistrationEnabled(
-  env: Pick<NodeJS.ProcessEnv, "NODE_ENV" | "VERCEL_ENV"> = process.env,
+  env: Partial<Pick<NodeJS.ProcessEnv, "NODE_ENV" | "VERCEL_ENV">> = process.env,
 ): boolean {
   return env.NODE_ENV !== "production" || env.VERCEL_ENV === "preview";
 }
