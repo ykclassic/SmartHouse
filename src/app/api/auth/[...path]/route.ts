@@ -1,6 +1,8 @@
 import { auth } from "@/lib/auth/server";
 import {
   hasValidOwnerPasswordPayload,
+  hasValidRegistrationPayload,
+  isAllowedEmailRegistrationPath,
   isPasswordMutationRequestPath,
   isRegistrationRequestPath,
 } from "@/lib/auth/route-policy";
@@ -17,15 +19,44 @@ export async function POST(request: Request, context: AuthRouteContext) {
   const pathname = new URL(request.url).pathname;
 
   if (isRegistrationRequestPath(pathname)) {
-    return Response.json(
-      {
-        error: {
-          code: "SIGN_UP_DISABLED",
-          message: "Self-service registration is disabled.",
+    if (!isAllowedEmailRegistrationPath(pathname)) {
+      return Response.json(
+        {
+          error: {
+            code: "SIGN_UP_METHOD_NOT_ALLOWED",
+            message: "Only email/password registration is available for testing.",
+          },
         },
-      },
-      { status: 403 },
-    );
+        { status: 403 },
+      );
+    }
+
+    let payload: unknown;
+    try {
+      payload = await request.clone().json();
+    } catch {
+      return Response.json(
+        {
+          error: {
+            code: "INVALID_REGISTRATION_PAYLOAD",
+            message: "A valid account registration request is required.",
+          },
+        },
+        { status: 400 },
+      );
+    }
+
+    if (!hasValidRegistrationPayload(payload)) {
+      return Response.json(
+        {
+          error: {
+            code: "REGISTRATION_POLICY_VIOLATION",
+            message: "Provide a valid name and email, and a password between 12 and 128 characters.",
+          },
+        },
+        { status: 400 },
+      );
+    }
   }
 
   if (isPasswordMutationRequestPath(pathname)) {
