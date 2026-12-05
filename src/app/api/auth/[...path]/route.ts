@@ -1,5 +1,9 @@
 import { auth } from "@/lib/auth/server";
-import { isRegistrationRequestPath } from "@/lib/auth/route-policy";
+import {
+  hasValidOwnerPasswordPayload,
+  isPasswordMutationRequestPath,
+  isRegistrationRequestPath,
+} from "@/lib/auth/route-policy";
 
 const handlers = auth.handler();
 type AuthRouteContext = { params: Promise<{ path: string[] }> };
@@ -10,7 +14,9 @@ export const DELETE = handlers.DELETE;
 export const PATCH = handlers.PATCH;
 
 export async function POST(request: Request, context: AuthRouteContext) {
-  if (isRegistrationRequestPath(new URL(request.url).pathname)) {
+  const pathname = new URL(request.url).pathname;
+
+  if (isRegistrationRequestPath(pathname)) {
     return Response.json(
       {
         error: {
@@ -20,6 +26,35 @@ export async function POST(request: Request, context: AuthRouteContext) {
       },
       { status: 403 },
     );
+  }
+
+  if (isPasswordMutationRequestPath(pathname)) {
+    let payload: unknown;
+    try {
+      payload = await request.clone().json();
+    } catch {
+      return Response.json(
+        {
+          error: {
+            code: "INVALID_PASSWORD_PAYLOAD",
+            message: "A valid password request is required.",
+          },
+        },
+        { status: 400 },
+      );
+    }
+
+    if (!hasValidOwnerPasswordPayload(payload)) {
+      return Response.json(
+        {
+          error: {
+            code: "PASSWORD_POLICY_VIOLATION",
+            message: "Passwords must contain between 12 and 128 characters.",
+          },
+        },
+        { status: 400 },
+      );
+    }
   }
 
   return handlers.POST(request, context);
