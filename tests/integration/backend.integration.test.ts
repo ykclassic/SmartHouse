@@ -187,16 +187,31 @@ integration("backend PostgreSQL integration and security contract", () => {
     ).rejects.toMatchObject({ code: "VALIDATION_ERROR" });
   });
 
-  it("rejects credential issuance when the owner session is stale", async () => {
+  it("rejects stale owner sessions for credential issuance and revocation", async () => {
     const controller = await addMember("controller");
+    const staleOwner = {
+      principal: owner,
+      authenticatedAt: new Date(Date.now() - 6 * 60 * 1000),
+    };
     await expect(
       issueSessionCredential(
         sessionId,
-        { principal: owner, authenticatedAt: new Date(Date.now() - 6 * 60 * 1000) },
+        staleOwner,
         controller.id,
         "controller",
         new Date(Date.now() + 60 * 1000),
       ),
+    ).rejects.toMatchObject({ code: "REAUTHENTICATION_REQUIRED", status: 401 });
+
+    const issued = await issueSessionCredential(
+      sessionId,
+      ownerContext,
+      controller.id,
+      "controller",
+      new Date(Date.now() + 60 * 1000),
+    );
+    await expect(
+      revokeSessionCredential(sessionId, staleOwner, issued.id),
     ).rejects.toMatchObject({ code: "REAUTHENTICATION_REQUIRED", status: 401 });
   });
 

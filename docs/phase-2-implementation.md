@@ -49,3 +49,8 @@ No external database, cloud project, credentials or deployment is created by thi
 - CI uses dummy non-production auth configuration only to compile and test; no live Neon Auth endpoint or secret is used.
 
 **External configuration still required:** provision/enable Neon Auth on an explicitly authorized Neon branch, disable self-sign-up at the provider, configure email/password and trusted origins, create the owner account through the approved administration path, and add the branch URL plus a generated cookie secret to the appropriate local/preview secret store. None of those external changes have been made.
+
+
+### Dependency-resolution note
+
+The published `@neon/auth@0.8.2` manifest pins `@better-fetch/fetch@1.3.2`, while its permitted `@better-auth/core` range currently resolves to a release whose peer requires `@better-fetch/fetch@1.3.3`. The repository uses a narrowly scoped npm override for that one transitive package only. The lockfile was generated with strict peer-dependency resolution; the override does not disable or suppress peer checks.
