@@ -2,6 +2,7 @@
 
 import { useState, useTransition, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { authClient } from "@/lib/auth/client";
 
 export function SignInForm() {
@@ -22,7 +23,7 @@ export function SignInForm() {
           callbackURL: "/owner",
         });
         if (result.error) {
-          setError("Sign-in failed. Check the email and password and try again.");
+          setError("Sign-in failed. Verify your email address and check your password.");
           return;
         }
         if (result.data?.redirect !== true) router.replace("/owner");
@@ -34,22 +35,28 @@ export function SignInForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="mt-8 space-y-5">
-      <label className="block space-y-2 text-sm">
-        <span className="text-slate-300">Email</span>
-        <input autoComplete="username" className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-3 text-slate-100 outline-none focus:border-cyan-500" type="email" required maxLength={320} value={email} onChange={(event) => setEmail(event.target.value)} />
-      </label>
-      <label className="block space-y-2 text-sm">
-        <span className="text-slate-300">Password</span>
-        <input autoComplete="current-password" className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-3 text-slate-100 outline-none focus:border-cyan-500" type="password" required value={password} onChange={(event) => setPassword(event.target.value)} />
-      </label>
-      {error ? <p className="text-sm text-rose-300" role="alert">{error}</p> : null}
-      <button className="w-full rounded-lg bg-cyan-500 px-4 py-3 font-semibold text-slate-950 disabled:cursor-not-allowed disabled:opacity-60" type="submit" disabled={pending}>
-        {pending ? "Signing in…" : "Sign in"}
-      </button>
+    <div className="mt-8 space-y-5">
+      <form onSubmit={handleSubmit} className="space-y-5">
+        <label className="block space-y-2 text-sm">
+          <span className="text-slate-300">Email</span>
+          <input autoComplete="username" className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-3 text-slate-100 outline-none focus:border-cyan-500" type="email" required maxLength={320} value={email} onChange={(event) => setEmail(event.target.value)} />
+        </label>
+        <label className="block space-y-2 text-sm">
+          <span className="text-slate-300">Password</span>
+          <input autoComplete="current-password" className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-3 text-slate-100 outline-none focus:border-cyan-500" type="password" required maxLength={128} value={password} onChange={(event) => setPassword(event.target.value)} />
+        </label>
+        {error ? <p className="text-sm text-rose-300" role="alert">{error}</p> : null}
+        <button className="w-full rounded-lg bg-cyan-500 px-4 py-3 font-semibold text-slate-950 disabled:cursor-not-allowed disabled:opacity-60" type="submit" disabled={pending}>
+          {pending ? "Signing in…" : "Sign in"}
+        </button>
+      </form>
+      <div className="flex flex-wrap justify-between gap-3 text-sm">
+        <Link href="/auth/forgot-password" className="text-cyan-400">Set up or reset password</Link>
+        <Link href="/auth/verify-email" className="text-cyan-400">Verify owner email</Link>
+      </div>
       <p className="text-xs leading-5 text-slate-500">
-        Self-service registration is disabled. Owner accounts must be provisioned through the approved Neon Auth administration process.
+        Public registration is disabled. Only an owner identity provisioned by the deployment administrator can sign in.
       </p>
-    </form>
+    </div>
   );
 }
