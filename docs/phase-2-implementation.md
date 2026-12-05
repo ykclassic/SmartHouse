@@ -20,28 +20,27 @@ Living-room brightness is stored as integer thousandths to avoid floating-point 
 
 Earlier scaffold CI passed strict npm ci, Drizzle migration generation and snapshot parity, PostgreSQL 16 migration and schema checks, backend unit and PostgreSQL integration tests, TypeScript typecheck, ESLint, and Next.js production build.
 
-The owner account setup flow was added in a later commit series. Its first CI run passed dependency installation, migration checks, database integration tests, and TypeScript typecheck, but ESLint found a state update inside a React effect. That issue was corrected by reading the reset token through useSearchParams under a Suspense boundary. A follow-up lint warning in the authentication provider was also removed. A further security hardening change enforces the password length policy at the server-side auth proxy. The current head requires a fresh complete CI result before acceptance.
+The initial owner account setup implementation had two flow mismatches: the verification form requested a verification email link but then expected a numeric OTP; password setup used a reset-link/token API even though the configured Neon Auth branch uses Email OTP. These have now been changed to the documented Email OTP methods. The new current-head CI run is required to validate SDK typings, tests, lint, and production build before the flow is accepted.
 
 ## Neon Auth integration and owner account setup
 
 Neon Auth (Managed Better Auth) is the selected owner identity provider. The implementation includes:
 - The current @neon/auth Next.js server and browser clients.
 - A same-origin /api/auth/[...path] proxy.
-- Owner sign-in at /auth/sign-in.
-- Email verification at /auth/verify-email, using a numeric verification code.
-- Password setup/reset request at /auth/forgot-password.
-- Password creation at /auth/reset-password, using the time-limited reset token delivered by email.
+- Owner sign-in at /auth/sign-in, with visible links to both owner email verification and password setup.
+- Email verification at /auth/verify-email using `emailOtp.sendVerificationOtp({ email, type: "email-verification" })`, followed by `emailOtp.verifyEmail({ email, otp })`.
+- Password setup/reset at /auth/forgot-password and /auth/reset-password using `emailOtp.sendVerificationOtp({ email, type: "forget-password" })` and `emailOtp.resetPassword({ email, otp, password })`.
 - Owner route middleware and server-side session checks.
 - Issuer-scoped mapping of the verified Neon Auth user ID to the application principal.
 - A 30-second signed session-data cache and a five-minute recent-authentication window for sensitive owner credential issuance/revocation.
 
 ### Registration and privilege boundaries
 
-The application explicitly rejects registration POST endpoints. There is no public sign-up form or public owner-bootstrap endpoint. The initial owner identity is provisioned through the approved Neon Auth administration process. The owner then proves control of the provisioned email address and chooses their own password through the verification and reset flows.
+The application explicitly rejects registration POST endpoints. There is no public sign-up form or public owner-bootstrap endpoint. The initial owner identity is provisioned through the approved Neon Auth administration process. The owner proves control of the provisioned email address with an email-verification OTP, then requests a separate password-reset OTP and chooses their own password.
 
-A Neon Auth identity is not itself a house-owner role. Application authorization still requires a matching active house_members owner membership. Email verification and password setup must never insert or elevate a house membership.
+A Neon Auth identity is not itself a house-owner role. Application authorization still requires a matching active `house_members` owner membership. Email verification and password setup must never insert or elevate a house membership.
 
-The password setup UI requires 12–128 characters and confirmation. The same-origin auth proxy independently enforces 12–128 characters on both password-reset and password-change POST endpoints, so the UI rule cannot be bypassed by calling those endpoints directly. Neon Auth remains the password authority; the application does not persist or log password values. Reset links expire after one hour. The development branch has revoke_sessions_on_password_reset enabled.
+The password setup UI requires 12–128 characters and confirmation. The same-origin auth proxy independently enforces 12–128 characters for the Email OTP password-reset endpoint as well as the standard reset/change endpoints. Neon Auth remains the password authority; the application does not persist or log password values. OTP expiry and rate limits are enforced by Neon Auth.
 
 ### Current development Neon Auth configuration
 
@@ -54,24 +53,24 @@ Read back from the dedicated development branch:
 - Session revocation after password reset enabled.
 - Shared Neon email provider configured.
 - Localhost and the SmartHouse development Preview origin are trusted.
-- The owner identity exists, but its email verification and password setup have not yet been completed.
+- The pre-provisioned owner identity exists; the owner still needs to complete email verification and password setup through the updated Preview.
 
 Neon's shared email provider supports OTP verification and password reset; the dedicated test-email operation is not supported by that provider. Delivery and rate limits must therefore be validated through the actual owner email flow. A custom SMTP provider is a production-readiness decision, not part of this implementation.
 
 ### Runtime acceptance still required
 
 The following have not yet been accepted:
-- Fresh complete CI on the current owner account setup commits.
+- Fresh complete CI on the current owner account setup commits, including confirmation that the installed @neon/auth version exposes the Email OTP reset method.
 - Deployed Preview checks against the current branch head.
 - Successful OTP delivery and email verification by the owner.
-- Successful password setup using the emailed reset link.
+- Successful password creation using the separate forget-password OTP.
 - Authenticated sign-in, sign-out, session validation, stale-session rejection, and owner membership authorization.
-- Application-level database connectivity through the Preview DATABASE_URL.
+- Application-level database connectivity through the Preview `DATABASE_URL`.
 - Neon Realtime sealed-query authorization and reconnect behavior; this remains a separate SDK spike.
 
 ## Development infrastructure
 
-A dedicated Neon development project has been provisioned with a PostgreSQL 16 development branch in AWS Europe Central 1 (Frankfurt). The initial application migration has been applied to the development database, and the four application tables have been verified. A Vercel project named smarthouse-development is linked to this repository and has Preview-scoped environment variables. An explicit Preview deployment was verified previously; a new deployment is required for the latest commits.
+A dedicated Neon development project has been provisioned with a PostgreSQL 16 development branch in AWS Europe Central 1 (Frankfurt). The initial application migration has been applied to the development database, and the four application tables have been verified. A Vercel project named `smarthouse-development` is linked to this repository and has Preview-scoped environment variables. An explicit Preview deployment was verified previously; a new deployment is required for the latest commits.
 
 The latest Preview deployment attempt was rejected because the Vercel Hobby team's daily deployment quota was exhausted. No deployment of the current owner-setup commits has succeeded yet; retry after the quota window resets.
 
