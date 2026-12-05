@@ -29,12 +29,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22.23.5
-      - name: Generate a temporary lockfile only when none is committed
-        run: |
-          if [ ! -f package-lock.json ]; then
-            npm install --package-lock-only --ignore-scripts --no-audit --no-fund --strict-peer-deps
-          fi
-      - name: Install dependencies from the lockfile
+      - name: Install dependencies from the committed lockfile
         run: npm ci --ignore-scripts --no-audit --no-fund --strict-peer-deps
       - name: Generate and compare Drizzle migration evidence
         run: |
@@ -67,33 +62,3 @@ jobs:
             /tmp/drizzle-generated/**
           if-no-files-found: ignore
           retention-days: 14
-
-  # Temporary one-time persistence gate: commit the exact lockfile validated
-  # by npm ci. The write token is confined to a push by the repository owner
-  # on this implementation branch; pull_request jobs remain read-only.
-  persist-lockfile:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/feat/phase-2-application-scaffold' && github.actor == 'ykclassic'
-    concurrency:
-      group: persist-lockfile-${{ github.ref }}
-      cancel-in-progress: true
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22.23.5
-      - name: Generate lockfile without running package scripts
-        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund --strict-peer-deps
-      - name: Commit verified lockfile when changed
-        run: |
-          git fetch origin "$GITHUB_REF_NAME"
-          git rebase "origin/$GITHUB_REF_NAME"
-          git add package-lock.json
-          if ! git diff --cached --quiet -- package-lock.json; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git commit -m "build: commit verified npm lockfile"
-            git push origin "HEAD:$GITHUB_REF_NAME"
-          fi
