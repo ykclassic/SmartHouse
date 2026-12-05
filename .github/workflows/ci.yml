@@ -22,7 +22,7 @@ jobs:
           --health-interval 5s --health-timeout 5s --health-retries 10
     env:
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/smarthouse
-      NEON_AUTH_BASE_URL: https://auth.invalid
+      NEON_AUTH_BASE_URL: https://auth.invalid/smarthouse/auth
       NEON_AUTH_COOKIE_SECRET: smarthouse-ci-only-neon-auth-secret-000000000000
       CI: true
     steps:
