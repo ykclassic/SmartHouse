@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { eq } from "drizzle-orm";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { pool } from "../helpers/test-db";
 
@@ -90,7 +91,7 @@ integration("backend PostgreSQL integration and security contract", () => {
     await db
       .update(houseMembers)
       .set({ status: "revoked" })
-      .where((await import("drizzle-orm")).eq(houseMembers.id, controller.id));
+      .where(eq(houseMembers.id, controller.id));
 
     await expect(
       requireSessionRole(sessionId, {
