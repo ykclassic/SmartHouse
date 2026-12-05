@@ -1,1 +1,13 @@
-{"version":"7","dialect":"postgresql","entries":[{"idx":0,"version":"7","when":1796472000000,"tag":"0000_initial_schema","breakpoints":true}]}
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1796459906423,
+      "tag": "0000_easy_wolverine",
+      "breakpoints": true
+    }
+  ]
+}
