@@ -13,8 +13,9 @@ type Step = "email" | "code" | "verified";
 
 export function VerifyOwnerEmailForm() {
   const searchParams = useSearchParams();
-  const [step, setStep] = useState<Step>("email");
-  const [email, setEmail] = useState(searchParams.get("email") ?? "");
+  const initialEmail = searchParams.get("email") ?? "";
+  const [step, setStep] = useState<Step>(initialEmail ? "code" : "email");
+  const [email, setEmail] = useState(initialEmail);
   const [code, setCode] = useState("");
   const [pending, startTransition] = useTransition();
   const [message, setMessage] = useState<string | null>(null);
@@ -94,7 +95,7 @@ export function VerifyOwnerEmailForm() {
 
       {step === "code" ? (
         <form onSubmit={verifyCode} className="space-y-5">
-          <p className="text-sm text-slate-400">Enter the numeric code sent to {email}.</p>
+          <p className="text-sm text-slate-400">Enter the numeric code sent to {email} when you registered. Use resend if the code has expired.</p>
           <label className="block space-y-2 text-sm">
             <span className="text-slate-300">Verification code</span>
             <input autoComplete="one-time-code" inputMode="numeric" pattern="[0-9]*" className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-3 tracking-[.25em] text-slate-100 outline-none focus:border-cyan-500" type="text" required minLength={4} maxLength={12} value={code} onChange={(event) => setCode(event.target.value)} />
@@ -102,8 +103,32 @@ export function VerifyOwnerEmailForm() {
           <button className="w-full rounded-lg bg-cyan-500 px-4 py-3 font-semibold text-slate-950 disabled:cursor-not-allowed disabled:opacity-60" type="submit" disabled={pending}>
             {pending ? "Verifying…" : "Verify email"}
           </button>
-          <button className="w-full text-sm text-cyan-400 disabled:opacity-60" type="button" disabled={pending} onClick={() => { setCode(""); setStep("email"); setMessage(null); }}>
-            Send a new code
+          <button
+            className="w-full text-sm text-cyan-400 disabled:opacity-60"
+            type="button"
+            disabled={pending}
+            onClick={() => {
+              setError(null);
+              setMessage(null);
+              startTransition(async () => {
+                try {
+                  const result = await authClient.emailOtp.sendVerificationOtp({
+                    email,
+                    type: "email-verification",
+                  });
+                  if (result.error) {
+                    setError("A new code could not be sent. Try again later.");
+                    return;
+                  }
+                  setCode("");
+                  setMessage("A new verification code has been sent.");
+                } catch {
+                  setError("A new verification code could not be sent. Try again later.");
+                }
+              });
+            }}
+          >
+            Resend verification code
           </button>
         </form>
       ) : null}
