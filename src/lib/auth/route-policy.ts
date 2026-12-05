@@ -2,9 +2,9 @@ import { z } from "zod";
 
 const registrationSchema = z.object({
   name: z.string().trim().min(1).max(100),
-  email: z.string().trim().email().max(320),
+  email: z.string().email().max(320),
   password: z.string().min(12).max(128),
-});
+}).strict();
 
 /** Match all Better Auth registration routes so unapproved methods fail closed. */
 export function isRegistrationRequestPath(pathname: string): boolean {
