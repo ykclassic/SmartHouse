@@ -3,6 +3,10 @@ export type AuthenticatedPrincipal = Readonly<{
   issuer: string;
 }>;
 
+export interface AuthenticationProvider {
+  authenticate(request: Request): Promise<AuthenticatedPrincipal | null>;
+}
+
 /**
  * Namespaces subjects by issuer so two identity providers cannot accidentally
  * map the same subject string to the same house membership.
