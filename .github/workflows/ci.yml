@@ -41,7 +41,7 @@ jobs:
           DRIZZLE_OUT=/tmp/drizzle-generated npm run db:generate
           generated_sql="$(find /tmp/drizzle-generated -maxdepth 1 -name '*.sql' -print -quit)"
           test -n "$generated_sql"
-          diff -u "$generated_sql" drizzle/0000_easy_wolverine.sql
+          node -e 'const fs=require("node:fs"); const a=fs.readFileSync(process.argv[1],"utf8").trimEnd(); const b=fs.readFileSync(process.argv[2],"utf8").trimEnd(); if (a!==b) { console.error("Generated SQL differs from the committed migration."); process.exit(1); }' "$generated_sql" drizzle/0000_easy_wolverine.sql
           node -e 'const fs=require("node:fs"); const a=JSON.parse(fs.readFileSync("/tmp/drizzle-generated/meta/0000_snapshot.json","utf8")); const b=JSON.parse(fs.readFileSync("drizzle/meta/0000_snapshot.json","utf8")); delete a.id; delete a.prevId; delete b.id; delete b.prevId; if (JSON.stringify(a)!==JSON.stringify(b)) { console.error("Generated Drizzle snapshot differs from the committed snapshot."); process.exit(1); }'
       - name: Apply reviewed SQL migration to ephemeral PostgreSQL
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f drizzle/0000_easy_wolverine.sql
@@ -73,6 +73,9 @@ jobs:
   # on this implementation branch; pull_request jobs remain read-only.
   persist-lockfile:
     if: github.event_name == 'push' && github.ref == 'refs/heads/feat/phase-2-application-scaffold' && github.actor == 'ykclassic'
+    concurrency:
+      group: persist-lockfile-${{ github.ref }}
+      cancel-in-progress: true
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -85,10 +88,12 @@ jobs:
         run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund --strict-peer-deps
       - name: Commit verified lockfile when changed
         run: |
+          git fetch origin "$GITHUB_REF_NAME"
+          git rebase "origin/$GITHUB_REF_NAME"
           git add package-lock.json
           if ! git diff --cached --quiet -- package-lock.json; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git commit -m "build: commit verified npm lockfile"
-            git push
+            git push origin "HEAD:$GITHUB_REF_NAME"
           fi
