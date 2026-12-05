@@ -6,7 +6,7 @@ import { auth } from "./server";
 
 /** Verified Neon Auth identity; does not automatically grant a house role. */
 const neonAuthProvider: AuthenticationProvider = {
-  async authenticate(_request: Request) {
+  async authenticate() {
     try {
       const { data, error } = await auth.getSession();
       if (error || !data?.user) return null;
