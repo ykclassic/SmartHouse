@@ -8,14 +8,21 @@ export interface AuthenticationProvider {
 }
 
 /**
- * Namespaces subjects by issuer so two identity providers cannot accidentally
- * map the same subject string to the same house membership.
+ * Namespaces subjects by issuer so equal subject strings from different
+ * identity providers cannot map to the same house membership. Claim values
+ * are opaque identifiers: validate them, but never normalize or trim them.
  */
 export function principalKey(principal: AuthenticatedPrincipal): string {
-  const issuer = principal.issuer.trim();
-  const subject = principal.subject.trim();
+  const { issuer, subject } = principal;
 
-  if (!issuer || !subject || issuer.length > 512 || subject.length > 512) {
+  if (
+    typeof issuer !== "string" ||
+    typeof subject !== "string" ||
+    !issuer.trim() ||
+    !subject.trim() ||
+    issuer.length > 512 ||
+    subject.length > 512
+  ) {
     throw new Error("INVALID_AUTHENTICATED_PRINCIPAL");
   }
 
