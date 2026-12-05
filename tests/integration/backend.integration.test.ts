@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -8,7 +9,7 @@ vi.mock("@/db", async () => {
   return { db };
 });
 
-import { houseMembers } from "@/db/schema";
+import { houseMembers, sessionCredentials } from "@/db/schema";
 import { AppError } from "@/lib/errors";
 import type { AuthenticatedPrincipal } from "@/lib/auth/principal";
 import { createDoorbellEvent } from "@/services/event.service";
@@ -130,6 +131,19 @@ integration("backend PostgreSQL integration and security contract", () => {
     expect(await revokeSessionCredential(sessionId, owner, issued.id)).toBe(true);
     expect(await resolveSessionCredential(issued.token)).toBeNull();
     expect(await revokeSessionCredential(sessionId, owner, issued.id)).toBe(false);
+
+    const expiring = await issueSessionCredential(
+      sessionId,
+      owner,
+      controller.id,
+      "controller",
+      new Date(Date.now() + 60 * 60 * 1000),
+    );
+    await db
+      .update(sessionCredentials)
+      .set({ expiresAt: new Date(Date.now() - 1_000) })
+      .where(eq(sessionCredentials.id, expiring.id));
+    expect(await resolveSessionCredential(expiring.token)).toBeNull();
   });
 
   it("rejects mismatched roles, non-owner issuance and expired credentials", async () => {
