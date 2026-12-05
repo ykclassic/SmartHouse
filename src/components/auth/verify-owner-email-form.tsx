@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition, type FormEvent } from "react";
+import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { authClient } from "@/lib/auth/client";
 import {
@@ -11,8 +12,9 @@ import {
 type Step = "email" | "code" | "verified";
 
 export function VerifyOwnerEmailForm() {
+  const searchParams = useSearchParams();
   const [step, setStep] = useState<Step>("email");
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(searchParams.get("email") ?? "");
   const [code, setCode] = useState("");
   const [pending, startTransition] = useTransition();
   const [message, setMessage] = useState<string | null>(null);
@@ -40,7 +42,7 @@ export function VerifyOwnerEmailForm() {
         }
         setEmail(normalizedEmail);
         setStep("code");
-        setMessage("If this address belongs to the provisioned owner account, a verification code has been sent.");
+        setMessage("A verification code has been requested. If you have just registered, use the latest code sent to your email.");
       } catch {
         setError("Verification is temporarily unavailable. Try again later.");
       }
@@ -69,7 +71,7 @@ export function VerifyOwnerEmailForm() {
           return;
         }
         setStep("verified");
-        setMessage("Email verified. Continue to password setup.");
+        setMessage("Email verified. Sign in to create your first house.");
       } catch {
         setError("Email verification failed. Request a new code and try again.");
       }
@@ -81,7 +83,7 @@ export function VerifyOwnerEmailForm() {
       {step === "email" ? (
         <form onSubmit={sendCode} className="space-y-5">
           <label className="block space-y-2 text-sm">
-            <span className="text-slate-300">Provisioned owner email</span>
+            <span className="text-slate-300">Account email</span>
             <input autoComplete="email" className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-3 text-slate-100 outline-none focus:border-cyan-500" type="email" required maxLength={320} value={email} onChange={(event) => setEmail(event.target.value)} />
           </label>
           <button className="w-full rounded-lg bg-cyan-500 px-4 py-3 font-semibold text-slate-950 disabled:cursor-not-allowed disabled:opacity-60" type="submit" disabled={pending}>
@@ -109,15 +111,14 @@ export function VerifyOwnerEmailForm() {
       {step === "verified" ? (
         <div className="space-y-4">
           <p className="text-sm text-emerald-300" role="status">Email verification completed.</p>
-          <Link href={`/auth/forgot-password?email=${encodeURIComponent(email)}`} className="block w-full rounded-lg bg-cyan-500 px-4 py-3 text-center font-semibold text-slate-950">
-            Continue to password setup
+          <Link href="/auth/sign-in?verified=1" className="block w-full rounded-lg bg-cyan-500 px-4 py-3 text-center font-semibold text-slate-950">
+            Continue to sign in
           </Link>
         </div>
       ) : null}
-
       {message ? <p className="text-sm text-slate-300" role="status">{message}</p> : null}
       {error ? <p className="text-sm text-rose-300" role="alert">{error}</p> : null}
-      <p className="text-xs leading-5 text-slate-500">Only an owner identity provisioned by the deployment administrator can complete setup. Public registration remains disabled.</p>
+      <p className="text-xs leading-5 text-slate-500">Email verification is required before SmartHouse creates a house or grants an owner membership.</p>
     </div>
   );
 }
