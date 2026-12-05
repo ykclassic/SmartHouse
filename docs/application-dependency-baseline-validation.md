@@ -3,7 +3,7 @@
 **Repository:** `ykclassic/SmartHouse`  
 **Branch:** `chore/application-dependency-baseline`  
 **Validation commit:** `c06bd5632d0dd033635fc66964c9a6f292623924`  
-**GitHub Actions run:** https://github.com/ykclassic/SmartHouse/actions/runs/47498301082  
+**GitHub Actions run:** https://github.com/ykclassic/SmartHouse/actions/runs/47498669852  
 **Date:** 2026-12-05  
 **Status:** Candidate dependency graph validated; application build and integration acceptance remain open.
 
