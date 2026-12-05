@@ -54,15 +54,11 @@ export function SignUpForm() {
           return;
         }
 
-        // Request the configured Email OTP explicitly so the next screen has
-        // a predictable numeric-code flow even when provider signup mail varies.
-        const otpResult = await authClient.emailOtp.sendVerificationOtp({
-          email: normalizedEmail,
-          type: "email-verification",
-        });
+        // Neon Auth sends the configured OTP on successful sign-up.
+        // Keep the password out of component state before leaving this page.
         setPassword("");
         setConfirmation("");
-        router.replace(`/auth/verify-email?email=${encodeURIComponent(normalizedEmail)}${otpResult.error ? "&sendCode=1" : ""}`);
+        router.replace(`/auth/verify-email?email=${encodeURIComponent(normalizedEmail)}`);
         router.refresh();
       } catch {
         setError("Account creation is temporarily unavailable. Try again later.");
