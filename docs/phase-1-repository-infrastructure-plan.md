@@ -19,7 +19,7 @@ The GitHub repository was inspected on 2026-12-05. It was empty (reported size 0
 
 | Package / family | Planned selection | Compatibility finding / gate |
 |---|---|---|
-| `next` | Next.js 15.x App Router | Next 15 App Router requires React 19 as its supported baseline. Pin an exact stable 15.x release during scaffold. |
+| `next` | Next.js 16.x App Router | Next 15 App Router requires React 19 as its supported baseline. Pin an exact stable 15.x release during scaffold. |
 | `react`, `react-dom` | Same exact React 19 release | Must be aligned exactly; do not mix React versions. |
 | `@types/react`, `@types/react-dom` | Matching React 19 type packages | Keep types aligned with installed React major and TypeScript. |
 | `@react-three/fiber` | Stable v9 line | R3F v9 is the React 19-compatible line. R3F v8 pairs with React 18 and is not the selected lane. |
@@ -155,7 +155,7 @@ Mark privileged modules with `server-only` where appropriate. Do not import serv
 2. Add this README and the two project documents (current documentation commit).
 3. Create a short-lived feature branch for the application scaffold; do not build directly on `main`.
 4. Run the compatibility spike and record exact package versions and results.
-5. Scaffold Next.js 15 App Router with TypeScript and the chosen package manager.
+5. Scaffold Next.js 16 App Router with TypeScript and the chosen package manager.
 6. Add formatting/lint/typecheck/test/build scripts and strict TypeScript settings.
 7. Add `.env.example` containing variable names and safe placeholders only; no live values.
 8. Add the folder boundaries above and minimal route placeholders.
@@ -291,11 +291,11 @@ This is a separate decision after Phase 1. No action in this plan implies permis
 
 This update records current official documentation and package-registry findings gathered after the initial plan was committed. It supersedes earlier assumptions where noted. It does not change the approved engineering specification by itself.
 
-### 10.1 Framework lifecycle finding: Next.js 15 should not be the default for a new build
+### 10.1 Framework lifecycle finding: Next.js 16 should not be the default for a new build
 
 The official Next.js support policy currently lists Next.js 16 as Active LTS and Next.js 15 as Maintenance LTS. The policy states that security releases for Next.js 15 are scheduled only through **2027-01-31**. Since this repository is empty and implementation has not started, choosing Next.js 15 now would start a new project on a major version approaching the end of its security-support window.
 
-**Engineering recommendation:** change the planned baseline to **Next.js 16.x**, with a compatible React 19.x release, after explicit approval. This is a recommendation, not an automatic change to the already-approved Next.js 15 specification.
+**Decision:** the user explicitly approved changing the application baseline to **Next.js 16.x**, with a compatible React 19.x release, on 2026-12-05. This supersedes the original Next.js 15 selection in the engineering specification. Node.js 20.9+ and TypeScript 5.1+ are required minimums; use a currently supported Node LTS release meeting that floor.
 
 Next.js 16 requires Node.js 20.9 or newer and TypeScript 5.1 or newer. It uses Turbopack by default for development and production builds; do not carry forward Webpack-specific configuration without testing it.
 
@@ -304,7 +304,7 @@ Sources:
 - Next.js 16 upgrade guide: https://nextjs.org/docs/app/guides/upgrading/version-16
 - Next.js 16 release notes: https://nextjs.org/blog/next-16
 
-**Decision gate:** user approval is required before changing the approved Next.js 15 baseline to Next.js 16. If Next.js 15 is retained, the project must record the short remaining support runway and an upgrade plan before any public deployment.
+**Decision record:** Next.js 16 is now the approved baseline. The package resolution spike must still verify exact React/Next peer compatibility and the chosen Node runtime.
 
 ### 10.2 React Three Fiber compatibility
 
@@ -375,11 +375,11 @@ Do not publish exact patch pins based only on a web page's current tag: the actu
 - [x] Neon Realtime adapter package identified.
 - [x] Neon sealed-query token handling and renewal constraints identified.
 - [x] Drizzle Neon HTTP vs WebSocket transaction distinction verified.
-- [ ] User decision: retain Next.js 15 or approve Next.js 16.
+- [x] User approved Next.js 16 as the application baseline (2026-12-05).
 - [ ] Clean install and exact peer-dependency verification.
 - [ ] Local Next.js/React/R3F build and browser-render spike.
 - [ ] Drizzle transaction rollback/concurrency spike (requires a database; no external DB may be created until separately authorized).
 - [ ] Neon Realtime API compile-only spike and later authorized integration test.
 - [ ] Exact lockfile and CI run.
 
-**Current hold:** do not scaffold the full app or lock the dependency graph until the Next.js major-version decision is recorded. No external resources have been created, and no credentials have been requested or configured.
+**Current hold:** Next.js 16 is approved. Proceed with local-only package resolution and compatibility checks; do not create cloud resources, request credentials, configure secrets, run remote migrations, or deploy. Exact dependency pins remain provisional until a reproducible lockfile and checks are available.
