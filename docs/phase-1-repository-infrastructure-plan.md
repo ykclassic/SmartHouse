@@ -11,7 +11,7 @@ Prepare an implementation-ready repository and infrastructure plan before creati
 
 **Explicitly out of scope:** creating a Neon project/database, creating or linking a Vercel project, configuring environment variables in either provider, provisioning an identity provider, running remote migrations, or deploying any environment.
 
-The GitHub repository was inspected on 2026-12-05. It was empty (reported size 0; default branch `main`). Therefore there is no existing package manifest, lockfile, application code, CI configuration, or dependency graph to audit. The compatibility review below is a planned stack review, not a verification of installed dependencies.
+At the initial Phase 1 inspection on 2026-12-05, the GitHub repository was empty (reported size 0; default branch `main`). The planning documents and dependency-validation workflows have since been added. There is still no application package manifest, application lockfile, or application source scaffold; the compatibility review and Section 10.11 record the candidate dependency validation.
 
 ## 2. Dependency compatibility review
 
@@ -63,7 +63,7 @@ Before Phase 2 locks the full dependency graph, create a disposable local spike 
 
 ## 3. Exact repository setup plan
 
-The repository currently has no tracked files. Proposed root layout:
+At the initial repository inspection, no application files were tracked. The following is the proposed application root layout:
 
 ```text
 SmartHouse/
@@ -429,7 +429,7 @@ Sources:
 - https://www.npmjs.com/package/@react-three/fiber
 - https://www.npmjs.com/package/@react-three/drei
 
-**Important React/Fiber compatibility caution:** the upstream Fiber repository's currently visible package manifest identifies itself as 9.7.0 and declares `react` and `react-dom` peer ranges `>=19 <19.3`, while the npm package page reports Fiber 9.8.2 and React 19.3.1. The repository manifest is not the manifest for the published 9.8.2 tarball, so it cannot establish that 9.8.2 rejects React 19.3.1. It does, however, demonstrate why package-page version numbers alone are insufficient. The published 9.8.2 manifest must be checked directly during successful npm resolution. Do not use `--force`, `--legacy-peer-deps`, or overrides to suppress a real peer conflict.
+**Important React/Fiber compatibility caution:** the upstream Fiber repository's currently visible package manifest identifies itself as 9.7.0 and declares `react` and `react-dom` peer ranges `>=19 <19.3`, while the npm package page reports Fiber 9.8.2 and React 19.3.1. The repository manifest is not the manifest for the published 9.8.2 tarball, so it cannot establish that 9.8.2 rejects React 19.3.1. It does, however, demonstrate why package-page version numbers alone are insufficient. The exact published 9.8.2 manifest was checked during the successful npm resolution recorded in Section 10.11. It accepts React 19.3.1. Do not use `--force`, `--legacy-peer-deps`, or overrides to suppress a real peer conflict.
 
 Upstream manifest reviewed:
 - https://raw.githubusercontent.com/pmndrs/react-three-fiber/master/packages/fiber/package.json
