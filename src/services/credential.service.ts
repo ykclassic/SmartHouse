@@ -4,6 +4,7 @@ import { db } from "@/db";
 import { houseMembers, sessionCredentials } from "@/db/schema";
 import { AppError } from "@/lib/errors";
 import { getRecentOwnerAuthorizationContext } from "@/lib/auth/owner-auth.service";
+import { assertRecentAuthentication } from "@/lib/auth/owner-context";
 import { requireSessionRole } from "./authorization.service";
 
 export type ShareCredentialType = "controller" | "display";
@@ -13,7 +14,7 @@ function hashCredential(token: string): string {
 }
 
 /**
- * Issues a one-time-display bearer secret for an already authenticated owner.
+ * Issues a one-time-display bearer secret for the current authenticated owner.
  * Only the SHA-256 digest is persisted; the raw value is returned once.
  */
 export async function issueSessionCredential(
@@ -23,6 +24,7 @@ export async function issueSessionCredential(
   expiresAt: Date,
 ) {
   const owner = await getRecentOwnerAuthorizationContext();
+  assertRecentAuthentication(owner.authenticatedAt);
   await requireSessionRole(sessionId, owner.principal, ["owner"]);
 
   if (!(expiresAt instanceof Date) || !Number.isFinite(expiresAt.getTime()) || expiresAt <= new Date()) {
@@ -99,12 +101,12 @@ export async function resolveSessionCredential(token: string) {
   return result;
 }
 
-/** Revocation is owner-only and scoped to the owning session. */
+/** Revocation is owner-only, recent-authentication-gated, and session-scoped. */
 export async function revokeSessionCredential(
   sessionId: string,
-  owner: OwnerAuthorizationContext,
   credentialId: string,
 ) {
+  const owner = await getRecentOwnerAuthorizationContext();
   assertRecentAuthentication(owner.authenticatedAt);
   await requireSessionRole(sessionId, owner.principal, ["owner"]);
 
