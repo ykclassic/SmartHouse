@@ -11,6 +11,16 @@ export function isRegistrationRequestPath(pathname: string): boolean {
   return pathname === "/api/auth/sign-up" || pathname.startsWith("/api/auth/sign-up/");
 }
 
+/**
+ * Self-registration is available in local development and Vercel Preview only.
+ * Production builds fail closed even if the Neon Auth provider is misconfigured.
+ */
+export function isTestingSelfRegistrationEnabled(
+  env: Pick<NodeJS.ProcessEnv, "NODE_ENV" | "VERCEL_ENV"> = process.env,
+): boolean {
+  return env.NODE_ENV !== "production" || env.VERCEL_ENV === "preview";
+}
+
 /** The testing onboarding permits only Better Auth's email/password registration method. */
 export function isAllowedEmailRegistrationPath(pathname: string): boolean {
   return pathname === "/api/auth/sign-up/email";
