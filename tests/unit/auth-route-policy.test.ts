@@ -60,6 +60,12 @@ describe("Neon Auth route policy", () => {
       password: "correct-horse-battery",
     })).toBe(false);
     expect(hasValidRegistrationPayload(null)).toBe(false);
+    expect(hasValidRegistrationPayload({
+      name: "Test Owner",
+      email: "owner@example.com",
+      password: "correct-horse-battery",
+      role: "owner",
+    })).toBe(false);
   });
 
   it("identifies all password reset and change endpoints", () => {
