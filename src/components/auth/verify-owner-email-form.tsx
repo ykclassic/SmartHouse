@@ -30,9 +30,9 @@ export function VerifyOwnerEmailForm() {
 
     startTransition(async () => {
       try {
-        const result = await authClient.sendVerificationEmail({
+        const result = await authClient.emailOtp.sendVerificationOtp({
           email: normalizedEmail,
-          callbackURL: `${window.location.origin}/auth/sign-in`,
+          type: "email-verification",
         });
         if (result.error) {
           setError("We could not send a verification code. Check the address or try again later.");
@@ -69,7 +69,7 @@ export function VerifyOwnerEmailForm() {
           return;
         }
         setStep("verified");
-        setMessage("Email verified. You can now request the password setup email.");
+        setMessage("Email verified. Continue to password setup.");
       } catch {
         setError("Email verification failed. Request a new code and try again.");
       }
@@ -110,7 +110,7 @@ export function VerifyOwnerEmailForm() {
         <div className="space-y-4">
           <p className="text-sm text-emerald-300" role="status">Email verification completed.</p>
           <Link href={`/auth/forgot-password?email=${encodeURIComponent(email)}`} className="block w-full rounded-lg bg-cyan-500 px-4 py-3 text-center font-semibold text-slate-950">
-            Set up owner password
+            Continue to password setup
           </Link>
         </div>
       ) : null}
