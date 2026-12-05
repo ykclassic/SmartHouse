@@ -19,17 +19,19 @@ describe("Neon Auth route policy", () => {
     expect(isRegistrationRequestPath("/api/auth/sign-up-extra")).toBe(false);
   });
 
-  it("identifies password reset and change endpoints", () => {
+  it("identifies all password reset and change endpoints", () => {
     expect(isPasswordMutationRequestPath("/api/auth/reset-password")).toBe(true);
     expect(isPasswordMutationRequestPath("/api/auth/change-password")).toBe(true);
+    expect(isPasswordMutationRequestPath("/api/auth/email-otp/reset-password")).toBe(true);
     expect(isPasswordMutationRequestPath("/api/auth/sign-in/email")).toBe(false);
   });
 
-  it("enforces the password length policy at the server boundary", () => {
+  it("enforces the password length policy for Better Auth and Email OTP payloads", () => {
     expect(hasValidOwnerPasswordPayload({ newPassword: "correct-horse-battery" })).toBe(true);
+    expect(hasValidOwnerPasswordPayload({ password: "correct-horse-battery" })).toBe(true);
     expect(hasValidOwnerPasswordPayload({ newPassword: "short" })).toBe(false);
-    expect(hasValidOwnerPasswordPayload({ newPassword: "x".repeat(129) })).toBe(false);
-    expect(hasValidOwnerPasswordPayload({ password: "correct-horse-battery" })).toBe(false);
+    expect(hasValidOwnerPasswordPayload({ password: "x".repeat(129) })).toBe(false);
+    expect(hasValidOwnerPasswordPayload({ password: "correct-horse-battery", newPassword: "short" })).toBe(false);
     expect(hasValidOwnerPasswordPayload(null)).toBe(false);
     expect(hasValidOwnerPasswordPayload("not-json-object")).toBe(false);
   });
