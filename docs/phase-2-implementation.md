@@ -1,11 +1,11 @@
 # Phase 2 — Application scaffold, database and backend foundation
 
-## Delivered
+## Delivered application foundation
 
 - Strict TypeScript Next.js 16 / React 19 App Router scaffold, Tailwind CSS 4, lint/typecheck/test/build scripts and Playwright configuration.
 - Launcher, display, remote and health endpoints. Disconnected/unconfigured states are explicit; no fake persistence is presented.
 - Drizzle schema for sessions, members, role-scoped credentials and idempotent events, including timezone-aware timestamps and database constraints.
-- Provider-neutral authenticated-principal contract. Authentication fails closed until an identity provider is selected.
+- Provider-neutral authenticated-principal contract. Authentication fails closed when the identity provider cannot establish a verified session.
 - Principal identities are namespaced by issuer and subject to prevent equal subject strings from different issuers colliding.
 - Transactional session creation, role authorization, optimistic state mutation, front-door interlock, atomic presets and idempotent doorbell event retrieval.
 - Owner-authorized credential issuance and revocation. Credentials are 256-bit random bearer tokens, SHA-256 hashed at rest, scoped to an active member and role, and checked for expiry and revocation. The raw token is returned only at issuance.
@@ -14,43 +14,76 @@
 
 ## Data representation
 
-Living-room brightness is stored as integer thousandths to avoid floating-point drift; application contracts use the documented 0.2–2.5 range. AC temperature is integer Celsius. State versions are non-negative. Event idempotency is scoped to session and key. PostgreSQL enforces the front-door locked/open interlock and a lowercase SHA-256 hex representation for credential hashes.
+Living-room brightness is stored as integer thousandths to avoid floating-point drift; application contracts use the documented 0.2–2.5 range. AC temperature is integer Celsius. State versions are non-negative. Event idempotency is scoped to session and key. PostgreSQL enforces the front-door locked/open interlock, credential hash format, session/member binding, and relevant uniqueness constraints.
 
-## Verification
+## Verification already completed
 
-CI applies the committed migration to an ephemeral PostgreSQL 16 instance before running integration tests. Coverage includes:
-- Session creation and owner membership.
-- Issuer-scoped identity isolation.
-- Role allow-lists and revoked membership denial.
-- Credential role matching, hash-at-rest, expiry, and revocation.
-- Session-scoped doorbell idempotency.
-- Front-door interlock and stale state-version conflicts.
-- Concurrent mutations against the same expected version.
-- A deterministic PostgreSQL row-lock wait assertion.
-- Atomic preset application.
-- Database foreign-key, uniqueness, and check constraints.
+The repository CI run passed on the previously recorded scaffold head:
+- Strict npm ci.
+- Drizzle migration generation and snapshot parity.
+- PostgreSQL 16 migration and schema/constraint smoke checks.
+- Backend unit and PostgreSQL integration tests.
+- TypeScript typecheck.
+- ESLint.
+- Next.js production build.
 
-## Remaining gates
+The current owner account setup changes are a new commit series and require a fresh CI run before acceptance.
 
-Neon Auth is selected and integrated for owner sign-in. The application exposes a sign-in-only route, a same-origin auth API proxy, and middleware protection for owner routes. Server-side principal mapping uses the verified Neon Auth user ID and the configured auth origin as issuer. Self-service sign-up is not exposed. Owner credential issuance/revocation require a recent-authentication context (session creation within five minutes) in addition to owner membership authorization. The Neon Auth branch URL, cookie secret, email provider, trusted origins, and owner account are not configured; live sign-in is therefore not yet accepted. Credential sharing remains disabled until the Neon Auth environment and owner reauthentication flow pass staging acceptance. Validate Neon Realtime sealed-query authorization and reconnect behavior in a separate SDK spike. Complete actual 3D geometry, remote controls, audio and end-to-end synchronization in later milestones.
+## Neon Auth integration and owner account setup
 
-No external database, cloud project, credentials or deployment is created by this scaffold. Do not apply migrations to remote databases.
+Neon Auth (Managed Better Auth) is the selected owner identity provider. The implementation includes:
+- The current `@neon/auth` Next.js server and browser clients.
+- A same-origin `/api/auth/[...path]` proxy.
+- Owner sign-in at `/auth/sign-in`.
+- Email verification at `/auth/verify-email`, using a numeric verification code.
+- Password setup/reset request at `/auth/forgot-password`.
+- Password creation at `/auth/reset-password`, using the time-limited reset token delivered by email.
+- Owner route middleware and server-side session checks.
+- Issuer-scoped mapping of the verified Neon Auth user ID to the application principal.
+- A 30-second signed session-data cache and a five-minute recent-authentication window for sensitive owner credential issuance/revocation.
 
+### Registration and privilege boundaries
 
-## Neon Auth integration — implementation status
+The application explicitly rejects registration POST endpoints. There is no public sign-up form or public owner-bootstrap endpoint. The initial owner identity is provisioned through the approved Neon Auth administration process. The owner then proves control of the provisioned email address and chooses their own password through the verification and reset flows.
 
-- Added the current `@neon/auth` Next.js SDK adapter (`@neon/auth/next` and `@neon/auth/next/server`).
-- Added `/api/auth/[...path]` as the same-origin auth proxy.
-- Added `/auth/sign-in` with email/password sign-in only; the application does not expose self-service sign-up.
-- Added `/owner`, protected by the Next.js proxy and a server-side session check.
-- Mapped only the verified Neon Auth user ID to the issuer-scoped application principal. Neon Auth authentication does not automatically assign the database owner role.
-- Set a 30-second signed session-data cache and a five-minute recent-authentication window for owner credential issuance/revocation. A fresh sign-in is required after the window expires.
-- Added configuration validation, principal mapping tests, reauthentication policy tests, and an integration test for stale-owner rejection.
-- CI uses dummy non-production auth configuration only to compile and test; no live Neon Auth endpoint or secret is used.
+A Neon Auth identity is not itself a house-owner role. Application authorization still requires a matching active `house_members` owner membership. Email verification and password setup must never insert or elevate a house membership.
 
-**External configuration still required:** provision/enable Neon Auth on an explicitly authorized Neon branch, disable self-sign-up at the provider, configure email/password and trusted origins, create the owner account through the approved administration path, and add the branch URL plus a generated cookie secret to the appropriate local/preview secret store. None of those external changes have been made.
+The password setup UI requires 12–128 characters and confirmation. Neon Auth remains the password authority; the application does not persist or log password values. Reset links expire after one hour. The development branch has `revoke_sessions_on_password_reset` enabled.
 
+### Current development Neon Auth configuration
 
-### Dependency-resolution note
+Read back from the dedicated development branch:
+- Email/password authentication enabled.
+- New-user sign-up disabled.
+- Email verification required; OTP method selected.
+- Verification on sign-in enabled.
+- Automatic sign-in after verification enabled.
+- Session revocation after password reset enabled.
+- Shared Neon email provider configured.
+- Localhost and the SmartHouse development Preview origin are trusted.
+- The owner identity exists, but its email verification and password setup have not yet been completed.
 
-The published `@neon/auth@0.8.2` manifest pins `@better-fetch/fetch@1.3.2`, while its permitted `@better-auth/core` range currently resolves to a release whose peer requires `@better-fetch/fetch@1.3.3`. The repository uses a narrowly scoped npm override for that one transitive package only. The lockfile was generated with strict peer-dependency resolution; the override does not disable or suppress peer checks.
+Neon's shared email provider supports OTP verification and password reset; the dedicated test-email operation is not supported by that provider. Delivery and rate limits must therefore be validated through the actual owner email flow. A custom SMTP provider is a production-readiness decision, not part of this implementation.
+
+### Runtime acceptance still required
+
+The following have not yet been accepted:
+- Fresh CI on the new owner account setup commits.
+- Deployed Preview checks against the current branch head.
+- Successful OTP delivery and email verification by the owner.
+- Successful password setup using the emailed reset link.
+- Authenticated sign-in, sign-out, session validation, stale-session rejection, and owner membership authorization.
+- Application-level database connectivity through the Preview `DATABASE_URL`.
+- Neon Realtime sealed-query authorization and reconnect behavior; this remains a separate SDK spike.
+
+## Development infrastructure
+
+A dedicated Neon development project has been provisioned with a PostgreSQL 16 development branch in AWS Europe Central 1 (Frankfurt). The initial application migration has been applied to the development database, and the four application tables have been verified. A Vercel project named `smarthouse-development` is linked to this repository and has Preview-scoped environment variables. An explicit Preview deployment was verified previously; a new deployment is required for the latest commits.
+
+No Production database, Production environment variables, or Production deployment have been created or modified. The Vercel Hobby plan does not provide every policy control required to guarantee that future Git-triggered Production deployments are disabled. The project currently has a verified Preview deployment, but this plan limitation remains a deployment governance risk.
+
+## Remaining product work
+
+Complete actual 3D geometry, responsive remote controls, audio, and end-to-end synchronization in later milestones. Keep display and controller credentials separate from owner identity. Do not expose database credentials, Neon Auth cookie secrets, raw bearer credentials, or privileged database access to browser code.
+
+Production deployment and any Production configuration changes require separate explicit authorization.
