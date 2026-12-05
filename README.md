@@ -39,7 +39,7 @@ Next.js 16 App Router, React 19, TypeScript strict mode, Tailwind CSS 4, Drizzle
 
 Neon Auth is the selected owner identity provider. Owner routes are protected by Neon Auth session middleware and server-side session checks. The same-origin auth API proxy explicitly blocks sign-up requests; there is no public registration form or public owner-bootstrap endpoint.
 
-The initial owner identity is provisioned through the approved Neon Auth administration process. The owner verifies control of the provisioned email using a one-time code, then requests a password setup link and chooses their own password. Password reset links are time-limited; the development branch is configured to revoke existing sessions after a successful reset. Passwords are submitted directly to Neon Auth and are not stored by the application.
+The initial owner identity is provisioned through the approved Neon Auth administration process. The owner verifies control of the provisioned email using a one-time code, then requests a password setup link and chooses their own password. Password reset links are time-limited; the development branch is configured to revoke existing sessions after a successful reset. The auth proxy enforces a 12–128 character password policy for reset and change requests. Passwords are submitted directly to Neon Auth and are not stored by the application.
 
 A verified Neon Auth identity does **not** automatically receive a house-owner role. The application database membership record remains authoritative. Controller and display access remain separate, role-scoped bearer credentials. Never expose Neon Auth cookie secrets or database credentials to browser code.
 
