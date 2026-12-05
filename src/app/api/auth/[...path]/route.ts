@@ -3,6 +3,7 @@ import {
   hasValidOwnerPasswordPayload,
   hasValidRegistrationPayload,
   isAllowedEmailRegistrationPath,
+  isTestingSelfRegistrationEnabled,
   isPasswordMutationRequestPath,
   isRegistrationRequestPath,
 } from "@/lib/auth/route-policy";
@@ -19,6 +20,18 @@ export async function POST(request: Request, context: AuthRouteContext) {
   const pathname = new URL(request.url).pathname;
 
   if (isRegistrationRequestPath(pathname)) {
+    if (!isTestingSelfRegistrationEnabled()) {
+      return Response.json(
+        {
+          error: {
+            code: "TESTING_SIGN_UP_DISABLED",
+            message: "Self-registration is available only in development and Preview environments.",
+          },
+        },
+        { status: 403 },
+      );
+    }
+
     if (!isAllowedEmailRegistrationPath(pathname)) {
       return Response.json(
         {
