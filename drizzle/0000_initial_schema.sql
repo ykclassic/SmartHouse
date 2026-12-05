@@ -45,7 +45,7 @@ CREATE TABLE "session_credentials" (
  "expires_at" timestamptz NOT NULL,
  "revoked_at" timestamptz,
  "created_at" timestamptz DEFAULT now() NOT NULL,
- CONSTRAINT "session_credentials_hash_sha256" CHECK (length("credential_hash") = 64 AND "credential_hash" ~ '^[0-9a-f]{64}$'),
+ CONSTRAINT "session_credentials_hash_sha256" CHECK (length("credential_hash") = 64),
  CONSTRAINT "session_credentials_member_session_fk" FOREIGN KEY ("session_id","member_id") REFERENCES "house_members"("session_id","id") ON DELETE CASCADE
 );--> statement-breakpoint
 CREATE UNIQUE INDEX "session_credentials_hash_unique" ON "session_credentials" USING btree ("credential_hash");--> statement-breakpoint
