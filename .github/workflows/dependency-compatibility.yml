@@ -1,0 +1,99 @@
+name: Dependency compatibility probe
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dependency-compatibility-probe
+  cancel-in-progress: true
+
+jobs:
+  resolve:
+    name: Resolve current stable compatibility lane
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: ""
+
+      - name: Report registry connectivity
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "Node: $(node --version)"
+          echo "npm: $(npm --version)"
+          echo "DNS:"
+          getent hosts registry.npmjs.org
+          echo "HTTPS:"
+          npm ping --registry=https://registry.npmjs.org/
+
+      - name: Inspect published package metadata
+        shell: bash
+        run: |
+          set -euo pipefail
+          packages=(
+            "next@16"
+            "react@19"
+            "react-dom@19"
+            "@react-three/fiber@9"
+            "@react-three/drei"
+            "three"
+            "@neondatabase/serverless"
+            "drizzle-orm"
+            "drizzle-kit"
+            "@neon/realtime"
+            "@neon/realtime-react"
+            "zod"
+            "typescript@5"
+          )
+          mkdir -p compatibility-report
+          : > compatibility-report/package-metadata.txt
+          for package in "${packages[@]}"; do
+            {
+              echo "===== $package ====="
+              npm view "$package" version peerDependencies engines --json
+              echo
+            } | tee -a compatibility-report/package-metadata.txt
+          done
+
+      - name: Resolve dependencies with strict peer checks
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/smarthouse-compatibility
+          cd /tmp/smarthouse-compatibility
+          npm init -y
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund --strict-peer-deps \
+            "next@^16" \
+            "react@^19" \
+            "react-dom@^19" \
+            "@react-three/fiber@^9" \
+            "@react-three/drei" \
+            "three" \
+            "@neondatabase/serverless" \
+            "drizzle-orm" \
+            "drizzle-kit" \
+            "@neon/realtime" \
+            "@neon/realtime-react" \
+            "zod" \
+            "typescript@^5"
+          cp package.json "$GITHUB_WORKSPACE/compatibility-report/package.json"
+          cp package-lock.json "$GITHUB_WORKSPACE/compatibility-report/package-lock.json"
+
+      - name: Upload compatibility evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dependency-compatibility-report
+          path: compatibility-report/
+          if-no-files-found: warn
+          retention-days: 14
