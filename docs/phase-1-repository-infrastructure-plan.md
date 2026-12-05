@@ -509,8 +509,12 @@ The run used Node.js v22.23.5 and npm 10.9.9. The expanded candidate included th
 - Vitest 5.1.2 and Vite 8.4.1 require Node.js `>=22.12.0`; jsdom 27.4.0 supports `^22.12.0`. The inspected local Node.js v22.16.0 satisfies these constraints.
 - npm generated lockfile v3 with 705 package entries. Strict peer resolution passed; `npm ci --ignore-scripts`, `npm ls --all`, and the TypeScript compatibility smoke test passed. `npm ls` reported optional peer omissions for unused platform adapters and platform-specific binaries, but no unmet required dependencies.
 
-The smoke test compiled representative imports for Next.js metadata, React, Fiber Canvas, Drei OrbitControls, Three.js, Neon HTTP and WebSocket Drizzle drivers, Neon Realtime, the Drizzle adapter, `ws`, and Zod.
+The TypeScript smoke test compiled representative imports for Next.js metadata, React, Fiber Canvas, Drei OrbitControls, Three.js, Neon HTTP and WebSocket Drizzle drivers, Neon Realtime, the Drizzle adapter, `ws`, and Zod.
 
-**Limitations:** install lifecycle scripts were disabled for this dependency-only check. No Next.js application build, lint run, Vitest test execution, Playwright browser installation/E2E, browser rendering, Neon live subscription, database connection, or transaction rollback/concurrency test was performed. The generated package manifest and lockfile are temporary evidence artifacts and are not committed as the actual application manifest.
+A minimal temporary Next.js App Router application then passed `next build` with Next.js 16.5.0 (Turbopack), React 19.3.1, Tailwind CSS 4.3.5, and a dynamically loaded client-only React Three Fiber/Drei scene. The build compiled successfully, type-checked, and prerendered the root route.
+
+A React component-test smoke test also passed: Vitest 5.1.2, React Testing Library 16.3.3, and jsdom 27.4.0 rendered a React component and passed one DOM assertion.
+
+**Limitations:** install lifecycle scripts were disabled for this dependency-only check. The Next.js build used a minimal temporary application, not the actual SmartHouse application scaffold. No ESLint run, full application test suite, Playwright browser installation/E2E, real browser/WebGL rendering, Neon live subscription, database connection, or transaction rollback/concurrency test was performed. The first Vitest smoke run emitted a Vite native config-loader warning because the temporary ESM config used a `.ts` extension; the workflow now uses `.mts`, and a follow-up run for this warning-only adjustment is in progress. The generated package manifest and lockfile are temporary evidence artifacts and are not committed as the actual application manifest.
 
 The candidate dependency graph is accepted for the next repository-scaffold step. The remaining application and live-integration gates must pass before staging acceptance. No external infrastructure, credentials, secrets, remote migrations, or deployments were created or used.
