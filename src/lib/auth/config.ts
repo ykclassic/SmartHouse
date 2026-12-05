@@ -22,7 +22,7 @@ export function readNeonAuthConfig(env: NodeJS.ProcessEnv = process.env): NeonAu
   }
 
   // Neon Auth URLs are database-scoped and must retain the /<database>/auth path.
-  const normalizedPath = parsed.pathname.replace(/\\/+$/, "");
+  const normalizedPath = parsed.pathname.replace(/\/+$/, "");
   if (!normalizedPath || normalizedPath === "/" || !normalizedPath.endsWith("/auth")) {
     throw new Error("NEON_AUTH_BASE_URL must include the database-scoped /auth path.");
   }
