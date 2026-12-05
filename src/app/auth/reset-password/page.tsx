@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { ResetOwnerPasswordForm } from "@/components/auth/reset-owner-password-form";
 
 export const dynamic = "force-dynamic";
@@ -11,7 +12,9 @@ export default function ResetPasswordPage() {
       <p className="mt-2 text-sm leading-6 text-slate-400">
         Set a password using the secure, time-limited link sent to the verified owner email.
       </p>
-      <ResetOwnerPasswordForm />
+      <Suspense fallback={<p className="mt-8 text-sm text-slate-400">Validating password link…</p>}>
+        <ResetOwnerPasswordForm />
+      </Suspense>
     </main>
   );
 }
