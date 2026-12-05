@@ -32,7 +32,8 @@ CREATE TABLE "house_members" (
  "role" "member_role" NOT NULL,
  "status" "member_status" DEFAULT 'active' NOT NULL,
  "created_at" timestamp with time zone DEFAULT now() NOT NULL,
- "updated_at" timestamp with time zone DEFAULT now() NOT NULL
+ "updated_at" timestamp with time zone DEFAULT now() NOT NULL,
+ CONSTRAINT "house_members_session_id_id_unique" UNIQUE ("session_id","id")
 );--> statement-breakpoint
 CREATE TABLE "session_credentials" (
  "id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
@@ -58,6 +59,5 @@ ALTER TABLE "session_credentials" ADD CONSTRAINT "session_credentials_session_id
 ALTER TABLE "session_credentials" ADD CONSTRAINT "session_credentials_member_session_fk" FOREIGN KEY ("session_id","member_id") REFERENCES "public"."house_members"("session_id","id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "house_events" ADD CONSTRAINT "house_events_session_id_house_sessions_session_id_fk" FOREIGN KEY ("session_id") REFERENCES "public"."house_sessions"("session_id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 CREATE UNIQUE INDEX "house_members_session_principal_unique" ON "house_members" USING btree ("session_id","principal_id");--> statement-breakpoint
-CREATE UNIQUE INDEX "house_members_session_id_id_unique" ON "house_members" USING btree ("session_id","id");--> statement-breakpoint
 CREATE UNIQUE INDEX "session_credentials_hash_unique" ON "session_credentials" USING btree ("credential_hash");--> statement-breakpoint
 CREATE UNIQUE INDEX "house_events_session_idempotency_unique" ON "house_events" USING btree ("session_id","idempotency_key");
