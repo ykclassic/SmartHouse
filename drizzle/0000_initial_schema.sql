@@ -35,16 +35,18 @@ CREATE TABLE "house_members" (
  "updated_at" timestamptz DEFAULT now() NOT NULL
 );--> statement-breakpoint
 CREATE UNIQUE INDEX "house_members_session_principal_unique" ON "house_members" USING btree ("session_id","principal_id");--> statement-breakpoint
+CREATE UNIQUE INDEX "house_members_session_id_id_unique" ON "house_members" USING btree ("session_id","id");--> statement-breakpoint
 CREATE TABLE "session_credentials" (
  "id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
  "session_id" uuid NOT NULL REFERENCES "house_sessions"("session_id") ON DELETE CASCADE,
- "member_id" uuid NOT NULL REFERENCES "house_members"("id") ON DELETE CASCADE,
+ "member_id" uuid NOT NULL,
  "credential_hash" text NOT NULL,
  "credential_type" "credential_type" NOT NULL,
  "expires_at" timestamptz NOT NULL,
  "revoked_at" timestamptz,
  "created_at" timestamptz DEFAULT now() NOT NULL,
- CONSTRAINT "session_credentials_hash_sha256" CHECK (length("credential_hash") = 64)
+ CONSTRAINT "session_credentials_hash_sha256" CHECK (length("credential_hash") = 64),
+ CONSTRAINT "session_credentials_member_session_fk" FOREIGN KEY ("session_id","member_id") REFERENCES "house_members"("session_id","id") ON DELETE CASCADE
 );--> statement-breakpoint
 CREATE UNIQUE INDEX "session_credentials_hash_unique" ON "session_credentials" USING btree ("credential_hash");--> statement-breakpoint
 CREATE TABLE "house_events" (
