@@ -291,9 +291,9 @@ This is a separate decision after Phase 1. No action in this plan implies permis
 
 This update records current official documentation and package-registry findings gathered after the initial plan was committed. It supersedes earlier assumptions where noted. It does not change the approved engineering specification by itself.
 
-### 10.1 Framework lifecycle finding: Next.js 16 should not be the default for a new build
+### 10.1 Framework lifecycle finding: Next.js 16 selected for the new build
 
-The official Next.js support policy currently lists Next.js 16 as Active LTS and Next.js 15 as Maintenance LTS. The policy states that security releases for Next.js 15 are scheduled only through **2027-01-31**. Since this repository is empty and implementation has not started, choosing Next.js 15 now would start a new project on a major version approaching the end of its security-support window.
+The official Next.js support policy currently lists Next.js 16 as Active LTS and Next.js 15 as Maintenance LTS. The policy states that security releases for Next.js 15 are scheduled only through **2027-01-31**. This lifecycle comparison was the reason to prefer Next.js 16 for a new repository.
 
 **Decision:** the user explicitly approved changing the application baseline to **Next.js 16.x**, with a compatible React 19.x release, on 2026-12-05. This supersedes the original Next.js 15 selection in the engineering specification. Node.js 20.9+ and TypeScript 5.1+ are required minimums; use a currently supported Node LTS release meeting that floor.
 
@@ -383,3 +383,30 @@ Do not publish exact patch pins based only on a web page's current tag: the actu
 - [ ] Exact lockfile and CI run.
 
 **Current hold:** Next.js 16 is approved. Proceed with local-only package resolution and compatibility checks; do not create cloud resources, request credentials, configure secrets, run remote migrations, or deploy. Exact dependency pins remain provisional until a reproducible lockfile and checks are available.
+
+
+### 10.7 Local package-resolution attempt — 2026-12-05
+
+The local environment reports Node.js **v22.16.0** and npm **10.9.2**, satisfying the documented Next.js 16 minimum runtime versions (Node.js 20.9+ and TypeScript 5.1+ is a project dependency requirement still to be installed).
+
+A package-registry metadata check was attempted with npm for the Next.js 16 release line and the React Three Fiber/Drei peer-dependency manifests. The command timed out before npm returned registry metadata. Consequently:
+
+- No exact package versions or peer-dependency ranges are claimed from this attempt.
+- No package manifest or lockfile was created or committed.
+- No clean install, TypeScript check, production build, browser-render test, or Neon SDK compile test has passed.
+- The failure is an environment/network limitation at package-registry access; it is not evidence of a dependency incompatibility.
+
+**Next local-only step:** retry registry access from an environment with npm registry connectivity, resolve the complete dependency graph without peer overrides, inspect the resolved manifests, and generate exactly one lockfile. Then run install-from-lockfile, typecheck, lint, unit tests, and production build. The Drizzle transaction proof still requires a database and remains blocked until a separately authorized database is available; do not create one during this phase.
+
+### 10.8 Updated status after Next.js 16 approval
+
+- [x] Next.js 16 approved as the application baseline.
+- [x] Documentation updated to reflect Next.js 16 and compatible React 19.
+- [x] Local Node.js/npm runtime versions inspected.
+- [ ] npm registry metadata resolution and exact dependency graph.
+- [ ] Lockfile generation and clean install.
+- [ ] Next.js/React/R3F typecheck, build, and browser-render compatibility checks.
+- [ ] Neon Realtime compile/API spike.
+- [ ] Drizzle transaction integration proof (requires separately authorized database access).
+
+No external infrastructure has been created, and no credentials have been requested or configured.
