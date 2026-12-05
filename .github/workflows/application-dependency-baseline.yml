@@ -1,0 +1,148 @@
+name: Application dependency baseline
+
+on:
+  push:
+    branches:
+      - chore/application-dependency-baseline
+    paths:
+      - .github/workflows/application-dependency-baseline.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: application-dependency-baseline
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Resolve, install, and type-check the application dependency set
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Record runtime and registry connectivity
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --version | tee runtime.txt
+          npm --version | tee -a runtime.txt
+          npm ping --registry=https://registry.npmjs.org/
+
+      - name: Resolve complete candidate dependency set
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p baseline-report /tmp/smarthouse-app-baseline
+          cd /tmp/smarthouse-app-baseline
+          npm init -y
+
+          dependencies=(
+            "next@^16"
+            "react@^19"
+            "react-dom@^19"
+            "@react-three/fiber@^9"
+            "@react-three/drei"
+            "three"
+            "@neondatabase/serverless"
+            "drizzle-orm"
+            "drizzle-kit"
+            "@neon/realtime"
+            "@neon/realtime-react"
+            "zod"
+            "tailwindcss@^4"
+            "@tailwindcss/postcss@^4"
+            "postcss"
+            "lucide-react"
+          )
+
+          dev_dependencies=(
+            "typescript@^5"
+            "@types/node@^22"
+            "@types/react@^19"
+            "@types/react-dom@^19"
+            "@types/three"
+            "eslint@^9"
+            "eslint-config-next@^16"
+            "vitest"
+            "@vitejs/plugin-react"
+            "jsdom"
+            "@testing-library/react"
+            "@testing-library/jest-dom"
+            "@playwright/test"
+          )
+
+          {
+            echo "===== Runtime package metadata ====="
+            for package in "${dependencies[@]}"; do
+              echo "--- $package"
+              npm view "$package" version peerDependencies engines --json
+            done
+            echo "===== Development package metadata ====="
+            for package in "${dev_dependencies[@]}"; do
+              echo "--- $package"
+              npm view "$package" version peerDependencies engines --json
+            done
+            echo "===== Optional Neon Drizzle adapter metadata ====="
+            npm view @neon/realtime-drizzle version peerDependencies engines --json || true
+          } | tee "$GITHUB_WORKSPACE/baseline-report/package-metadata.txt"
+
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund --strict-peer-deps \
+            "${dependencies[@]}" --save
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund --strict-peer-deps \
+            "${dev_dependencies[@]}" --save-dev
+
+          cp package.json "$GITHUB_WORKSPACE/baseline-report/package.json"
+          cp package-lock.json "$GITHUB_WORKSPACE/baseline-report/package-lock.json"
+
+      - name: Install from generated lockfile
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd /tmp/smarthouse-app-baseline
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm ls --all
+          npm ls --all > "$GITHUB_WORKSPACE/baseline-report/npm-ls.txt"
+
+      - name: Type-check representative framework and renderer imports
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd /tmp/smarthouse-app-baseline
+          cat > compatibility-smoke.tsx <<'EOF'
+          import * as React from "react";
+          import { Canvas } from "@react-three/fiber";
+          import { OrbitControls } from "@react-three/drei";
+          import * as THREE from "three";
+          import { z } from "zod";
+          import { drizzle } from "drizzle-orm/neon-http";
+          import { neon } from "@neondatabase/serverless";
+          import type { Metadata } from "next";
+          import "@neon/realtime";
+          import "@neon/realtime-react";
+
+          const schema = z.object({ enabled: z.boolean() });
+          const sql = neon("postgresql://user:password@example.invalid/db");
+          const db = drizzle(sql);
+          const scene = <Canvas><mesh><boxGeometry args={[1, 1, 1]} /><meshStandardMaterial /></mesh><OrbitControls /></Canvas>;
+          const metadata: Metadata = { title: "SmartHouse compatibility check" };
+          void [React, THREE, schema, db, scene, metadata];
+          EOF
+          npx tsc --noEmit --strict --skipLibCheck --target ES2022 --module ESNext --moduleResolution bundler --jsx react-jsx --esModuleInterop compatibility-smoke.tsx
+
+      - name: Upload application baseline evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: application-dependency-baseline
+          path: baseline-report/
+          if-no-files-found: warn
+          retention-days: 14
