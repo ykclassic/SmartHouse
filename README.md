@@ -27,6 +27,7 @@ The initial product is a **simulation**. Physical IoT devices, MQTT, cameras, se
 - Persistent events have stable IDs and deduplication semantics.
 - Database changes use generated, version-controlled Drizzle migrations.
 - Vercel preview is the first deployment target; production follows staging acceptance and separate authorization.
+- The application baseline is Next.js 16 App Router with a compatible React 19 release.
 - The 3D renderer uses adaptive quality and a measurable 60 FPS target on an agreed reference device.
 
 ## Current phase
