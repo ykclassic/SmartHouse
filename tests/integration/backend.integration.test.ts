@@ -19,12 +19,12 @@ vi.mock("@/lib/auth/owner-auth.service", () => ({
 
 import { houseMembers, sessionCredentials } from "@/db/schema";
 import { AppError } from "@/lib/errors";
-import type { AuthenticatedPrincipal } from "@/lib/auth/principal";
+import { principalKey, type AuthenticatedPrincipal } from "@/lib/auth/principal";
 import type { OwnerAuthorizationContext } from "@/lib/auth/owner-context";
 import { createDoorbellEvent } from "@/services/event.service";
 import { updateHouseState } from "@/services/house-state.service";
 import { applyHousePreset } from "@/services/preset.service";
-import { createHouseSession } from "@/services/session.service";
+import { createHouseSession, getOrCreateOwnerHouseSession } from "@/services/session.service";
 import { requireSessionRole } from "@/services/authorization.service";
 import {
   issueSessionCredential,
@@ -309,6 +309,82 @@ integration("backend PostgreSQL integration and security contract", () => {
     const updated = await mutation;
     expect(updated.stateVersion).toBe(1);
     expect(updated.porchLightOn).toBe(true);
+  });
+
+  it("creates one first house and owner membership across duplicate onboarding requests", async () => {
+    const newOwner = {
+      issuer: "https://identity.example.test",
+      subject: `new-owner-${randomUUID()}`,
+    };
+    const ownerKey = principalKey(newOwner);
+
+    try {
+      const first = await getOrCreateOwnerHouseSession(newOwner);
+      const retry = await getOrCreateOwnerHouseSession(newOwner);
+
+      expect(first.created).toBe(true);
+      expect(retry.created).toBe(false);
+      expect(retry.session.sessionId).toBe(first.session.sessionId);
+
+      const rows = await pool.query(
+        "SELECT s.session_id, m.role, m.status FROM house_sessions s JOIN house_members m ON m.session_id = s.session_id WHERE s.owner_id = $1 AND m.principal_id = $1",
+        [ownerKey],
+      );
+      expect(rows.rows).toHaveLength(1);
+      expect(rows.rows[0]).toMatchObject({ session_id: first.session.sessionId, role: "owner", status: "active" });
+    } finally {
+      await pool.query("DELETE FROM house_sessions WHERE owner_id = $1", [ownerKey]);
+    }
+  });
+
+  it("serializes simultaneous first-house creation for the same verified principal", async () => {
+    const newOwner = {
+      issuer: "https://identity.example.test",
+      subject: `concurrent-owner-${randomUUID()}`,
+    };
+    const ownerKey = principalKey(newOwner);
+
+    try {
+      const results = await Promise.all(
+        Array.from({ length: 6 }, () => getOrCreateOwnerHouseSession(newOwner)),
+      );
+      const sessionIds = new Set(results.map((result) => result.session.sessionId));
+      expect(sessionIds.size).toBe(1);
+      expect(results.filter((result) => result.created)).toHaveLength(1);
+
+      const counts = await pool.query(
+        "SELECT count(*)::int AS houses FROM house_sessions WHERE owner_id = $1",
+        [ownerKey],
+      );
+      expect(counts.rows[0].houses).toBe(1);
+    } finally {
+      await pool.query("DELETE FROM house_sessions WHERE owner_id = $1", [ownerKey]);
+    }
+  });
+
+  it("isolates houses between owners and denies cross-tenant owner access", async () => {
+    const ownerA = { issuer: owner.issuer, subject: `tenant-a-${randomUUID()}` };
+    const ownerB = { issuer: owner.issuer, subject: `tenant-b-${randomUUID()}` };
+    const keyA = principalKey(ownerA);
+    const keyB = principalKey(ownerB);
+
+    try {
+      const houseA = await getOrCreateOwnerHouseSession(ownerA);
+      const houseB = await getOrCreateOwnerHouseSession(ownerB);
+      expect(houseA.session.sessionId).not.toBe(houseB.session.sessionId);
+
+      await expect(
+        requireSessionRole(houseA.session.sessionId, ownerB, ["owner"]),
+      ).rejects.toMatchObject({ code: "NOT_FOUND", status: 404 });
+      await expect(
+        requireSessionRole(houseB.session.sessionId, ownerA, ["owner"]),
+      ).rejects.toMatchObject({ code: "NOT_FOUND", status: 404 });
+      await expect(
+        requireSessionRole(houseA.session.sessionId, ownerA, ["owner"]),
+      ).resolves.toMatchObject({ role: "owner", status: "active" });
+    } finally {
+      await pool.query("DELETE FROM house_sessions WHERE owner_id = ANY($1::text[])", [[keyA, keyB]]);
+    }
   });
 
   it("applies a preset atomically as one state-version increment", async () => {
