@@ -1,6 +1,23 @@
-/** Self-service registration is not part of the SmartHouse owner access model. */
+import { z } from "zod";
+
+const registrationSchema = z.object({
+  name: z.string().trim().min(1).max(100),
+  email: z.string().trim().email().max(320),
+  password: z.string().min(12).max(128),
+});
+
+/** Match all Better Auth registration routes so unapproved methods fail closed. */
 export function isRegistrationRequestPath(pathname: string): boolean {
   return pathname === "/api/auth/sign-up" || pathname.startsWith("/api/auth/sign-up/");
+}
+
+/** The testing onboarding permits only Better Auth's email/password registration method. */
+export function isAllowedEmailRegistrationPath(pathname: string): boolean {
+  return pathname === "/api/auth/sign-up/email";
+}
+
+export function hasValidRegistrationPayload(payload: unknown): boolean {
+  return registrationSchema.safeParse(payload).success;
 }
 
 const PASSWORD_MUTATION_PATHS = new Set([
