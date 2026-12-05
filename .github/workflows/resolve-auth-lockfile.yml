@@ -20,6 +20,9 @@ jobs:
         run: |
           npm view @neon/auth version dist-tags versions --json
           npm view @neon/auth@latest dependencies --json
+          npm view @better-auth/core@1.7.12 peerDependencies --json
+          npm view @better-auth/core@1.7.16 peerDependencies --json
+          npm view @better-auth/core@1.7.29 peerDependencies --json
       - name: Resolve the committed dependency graph
         run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund --strict-peer-deps
       - name: Commit the generated lockfile
