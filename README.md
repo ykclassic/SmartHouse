@@ -4,7 +4,7 @@ A browser-based simulated smart house with a real-time 3D display and a separate
 
 > **Status:** Phase 2 application scaffold and backend foundation under review.
 >
-> **Provisioning:** No Neon/Vercel resources, remote database, authentication provider, or deployment has been provisioned. Production deployment is not authorized.
+> **Provisioning:** Neon Auth is selected and integrated in code, but no Neon project/Auth branch, secrets, database, Vercel resource, or deployment has been provisioned. Production deployment is not authorized.
 
 ## Documentation
 
@@ -34,7 +34,7 @@ Next.js 16 App Router, React 19, TypeScript strict mode, Tailwind CSS 4, Drizzle
 
 ## Security boundaries
 
-The owner identity provider is not selected. Protected routes must remain disabled until the provider is approved and implemented. Session IDs are not credentials. Credential issuance, hashing, expiry, and revocation exist as owner-authorized service operations; sharing remains disabled until the owner identity provider and reauthentication flow are configured. Display membership is read-only. Do not put secrets in browser code.
+Neon Auth is the selected owner identity provider. Owner routes are protected by Neon Auth session middleware and server-side session checks. Self-service sign-up is not exposed. Neon Auth user IDs are issuer-scoped application principals; they do not grant house roles automatically. Sensitive credential issuance and revocation require an owner membership check and a Neon Auth session created within the five-minute reauthentication window. Controller and display access remain separate, role-scoped bearer credentials. Display membership is read-only. Never expose Neon Auth cookie secrets or database credentials to browser code.
 
 Physical IoT hardware, MQTT, cameras, sensors, voice assistants, and autonomous AI control remain out of scope for the initial release.
 

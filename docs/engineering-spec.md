@@ -8,7 +8,7 @@ The original product specification named Next.js 15. The approved Phase 1 compat
 
 The application provides a full-screen 3D house display at /display and a responsive controller at /remote. The initial product is a simulation; physical IoT integrations are excluded.
 
-Business logic belongs in application services, not 3D components. Owner, controller, and display roles are distinct. Display is read-only. Session IDs are not credentials. Access credentials must be independently random, stored as hashes, scoped to session and role, expiring, and revocable.
+Business logic belongs in application services, not 3D components. Owner sign-in uses Neon Auth (Managed Better Auth). Neon Auth sessions establish an issuer-scoped authenticated principal but do not grant a house role; the database membership record remains authoritative. Owner routes require a verified Neon Auth session. Sensitive credential issuance and revocation require recent owner authentication (session creation within five minutes). Self-service registration is not exposed in the application. Controller and display roles remain distinct, separately credentialed, and revocable. Display is read-only. Session IDs are not credentials. Access credentials must be independently random, stored as hashes, scoped to session and role, expiring, and revocable.
 
 Persistent house state and transient events are separate. Mutations require authentication, membership/role authorization, Zod validation, optimistic state-version checks, domain rules, and transactional persistence. Scene presets are atomic. Doorbell events are idempotent.
 

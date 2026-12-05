@@ -12,6 +12,7 @@ vi.mock("@/db", async () => {
 import { houseMembers, sessionCredentials } from "@/db/schema";
 import { AppError } from "@/lib/errors";
 import type { AuthenticatedPrincipal } from "@/lib/auth/principal";
+import type { OwnerAuthorizationContext } from "@/lib/auth/owner-context";
 import { createDoorbellEvent } from "@/services/event.service";
 import { updateHouseState } from "@/services/house-state.service";
 import { applyHousePreset } from "@/services/preset.service";
@@ -28,6 +29,7 @@ const integration = process.env.DATABASE_URL ? describe : describe.skip;
 
 integration("backend PostgreSQL integration and security contract", () => {
   let owner: AuthenticatedPrincipal;
+  let ownerContext: OwnerAuthorizationContext;
   let sessionId: string;
 
   beforeAll(async () => {
@@ -39,6 +41,7 @@ integration("backend PostgreSQL integration and security contract", () => {
       issuer: "https://identity.example.test",
       subject: `owner-${randomUUID()}`,
     };
+    ownerContext = { principal: owner, authenticatedAt: new Date() };
     const session = await createHouseSession(owner);
     sessionId = session.sessionId;
   });
@@ -106,7 +109,7 @@ integration("backend PostgreSQL integration and security contract", () => {
     const controller = await addMember("controller");
     const issued = await issueSessionCredential(
       sessionId,
-      owner,
+      ownerContext,
       controller.id,
       "controller",
       new Date(Date.now() + 60 * 60 * 1000),
@@ -128,13 +131,13 @@ integration("backend PostgreSQL integration and security contract", () => {
       credentialType: "controller",
     });
 
-    expect(await revokeSessionCredential(sessionId, owner, issued.id)).toBe(true);
+    expect(await revokeSessionCredential(sessionId, ownerContext, issued.id)).toBe(true);
     expect(await resolveSessionCredential(issued.token)).toBeNull();
-    expect(await revokeSessionCredential(sessionId, owner, issued.id)).toBe(false);
+    expect(await revokeSessionCredential(sessionId, ownerContext, issued.id)).toBe(false);
 
     const expiring = await issueSessionCredential(
       sessionId,
-      owner,
+      ownerContext,
       controller.id,
       "controller",
       new Date(Date.now() + 60 * 60 * 1000),
@@ -156,7 +159,7 @@ integration("backend PostgreSQL integration and security contract", () => {
     await expect(
       issueSessionCredential(
         sessionId,
-        owner,
+        ownerContext,
         controller.id,
         "display",
         new Date(Date.now() + 60_000),
@@ -166,7 +169,7 @@ integration("backend PostgreSQL integration and security contract", () => {
     await expect(
       issueSessionCredential(
         sessionId,
-        controllerPrincipal,
+        { principal: controllerPrincipal, authenticatedAt: new Date() },
         controller.id,
         "controller",
         new Date(Date.now() + 60_000),
@@ -176,12 +179,25 @@ integration("backend PostgreSQL integration and security contract", () => {
     await expect(
       issueSessionCredential(
         sessionId,
-        owner,
+        ownerContext,
         controller.id,
         "controller",
         new Date(Date.now() - 1_000),
       ),
     ).rejects.toMatchObject({ code: "VALIDATION_ERROR" });
+  });
+
+  it("rejects credential issuance when the owner session is stale", async () => {
+    const controller = await addMember("controller");
+    await expect(
+      issueSessionCredential(
+        sessionId,
+        { principal: owner, authenticatedAt: new Date(Date.now() - 6 * 60 * 1000) },
+        controller.id,
+        "controller",
+        new Date(Date.now() + 60 * 1000),
+      ),
+    ).rejects.toMatchObject({ code: "REAUTHENTICATION_REQUIRED", status: 401 });
   });
 
   it("makes doorbell retries idempotent under the session-scoped key", async () => {

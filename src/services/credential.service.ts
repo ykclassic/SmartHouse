@@ -3,7 +3,8 @@ import { and, eq, gt, isNull } from "drizzle-orm";
 import { db } from "@/db";
 import { houseMembers, sessionCredentials } from "@/db/schema";
 import { AppError } from "@/lib/errors";
-import type { AuthenticatedPrincipal } from "@/lib/auth/principal";
+import type { OwnerAuthorizationContext } from "@/lib/auth/owner-context";
+import { assertRecentAuthentication } from "@/lib/auth/owner-context";
 import { requireSessionRole } from "./authorization.service";
 
 export type ShareCredentialType = "controller" | "display";
@@ -18,12 +19,13 @@ function hashCredential(token: string): string {
  */
 export async function issueSessionCredential(
   sessionId: string,
-  owner: AuthenticatedPrincipal,
+  owner: OwnerAuthorizationContext,
   memberId: string,
   credentialType: ShareCredentialType,
   expiresAt: Date,
 ) {
-  await requireSessionRole(sessionId, owner, ["owner"]);
+  assertRecentAuthentication(owner.authenticatedAt);
+  await requireSessionRole(sessionId, owner.principal, ["owner"]);
 
   if (!(expiresAt instanceof Date) || !Number.isFinite(expiresAt.getTime()) || expiresAt <= new Date()) {
     throw new AppError("VALIDATION_ERROR", "Credential expiry must be a future date.", 400);
@@ -102,10 +104,11 @@ export async function resolveSessionCredential(token: string) {
 /** Revocation is owner-only and scoped to the owning session. */
 export async function revokeSessionCredential(
   sessionId: string,
-  owner: AuthenticatedPrincipal,
+  owner: OwnerAuthorizationContext,
   credentialId: string,
 ) {
-  await requireSessionRole(sessionId, owner, ["owner"]);
+  assertRecentAuthentication(owner.authenticatedAt);
+  await requireSessionRole(sessionId, owner.principal, ["owner"]);
 
   const [revoked] = await db
     .update(sessionCredentials)
