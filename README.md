@@ -34,7 +34,7 @@ Next.js 16 App Router, React 19, TypeScript strict mode, Tailwind CSS 4, Drizzle
 
 ## Security boundaries
 
-The owner identity provider is not selected. Protected routes must remain disabled until the provider is approved and implemented. Session IDs are not credentials. Credential issuance, expiry, hashing, and revocation must be completed before sharing is enabled. Display membership is read-only. Do not put secrets in browser code.
+The owner identity provider is not selected. Protected routes must remain disabled until the provider is approved and implemented. Session IDs are not credentials. Credential issuance, hashing, expiry, and revocation exist as owner-authorized service operations; sharing remains disabled until the owner identity provider and reauthentication flow are configured. Display membership is read-only. Do not put secrets in browser code.
 
 Physical IoT hardware, MQTT, cameras, sensors, voice assistants, and autonomous AI control remain out of scope for the initial release.
 
