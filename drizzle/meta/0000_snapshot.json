@@ -1,1 +1,513 @@
-{"id":"cef537fb-fb05-480e-ba1b-61777bf7955c","prevId":"00000000-0000-0000-0000-000000000000","version":"7","dialect":"postgresql","tables":{"public.house_sessions":{"name":"house_sessions","schema":"","columns":{"session_id":{"name":"session_id","type":"uuid","primaryKey":true,"notNull":true,"default":"gen_random_uuid()"},"owner_id":{"name":"owner_id","type":"text","primaryKey":false,"notNull":true},"time_of_day":{"name":"time_of_day","type":"time_of_day","typeSchema":"public","primaryKey":false,"notNull":true,"default":"'day'"},"front_door_locked":{"name":"front_door_locked","type":"boolean","primaryKey":false,"notNull":true,"default":true},"front_door_open":{"name":"front_door_open","type":"boolean","primaryKey":false,"notNull":true,"default":false},"garage_door_open":{"name":"garage_door_open","type":"boolean","primaryKey":false,"notNull":true,"default":false},"porch_light_on":{"name":"porch_light_on","type":"boolean","primaryKey":false,"notNull":true,"default":false},"living_room_light_on":{"name":"living_room_light_on","type":"boolean","primaryKey":false,"notNull":true,"default":false},"living_room_brightness_milli":{"name":"living_room_brightness_milli","type":"integer","primaryKey":false,"notNull":true,"default":1000},"living_room_fan_on":{"name":"living_room_fan_on","type":"boolean","primaryKey":false,"notNull":true,"default":false},"bedroom_light_on":{"name":"bedroom_light_on","type":"boolean","primaryKey":false,"notNull":true,"default":false},"bedroom_curtains_open":{"name":"bedroom_curtains_open","type":"boolean","primaryKey":false,"notNull":true,"default":true},"kitchen_light_on":{"name":"kitchen_light_on","type":"boolean","primaryKey":false,"notNull":true,"default":false},"ac_temp_celsius":{"name":"ac_temp_celsius","type":"integer","primaryKey":false,"notNull":true,"default":23},"security_alarm_armed":{"name":"security_alarm_armed","type":"boolean","primaryKey":false,"notNull":true,"default":false},"state_version":{"name":"state_version","type":"integer","primaryKey":false,"notNull":true,"default":0},"created_at":{"name":"created_at","type":"timestamp with time zone","primaryKey":false,"notNull":true,"default":"now()"},"updated_at":{"name":"updated_at","type":"timestamp with time zone","primaryKey":false,"notNull":true,"default":"now()"}},"indexes":{},"foreignKeys":{},"compositePrimaryKeys":{},"uniqueConstraints":{},"policies":{},"checkConstraints":{"house_sessions_brightness_range":{"name":"house_sessions_brightness_range","value":"\"house_sessions\".\"living_room_brightness_milli\" BETWEEN 200 AND 2500"},"house_sessions_ac_temp_range":{"name":"house_sessions_ac_temp_range","value":"\"house_sessions\".\"ac_temp_celsius\" BETWEEN 16 AND 30"},"house_sessions_state_version_nonnegative":{"name":"house_sessions_state_version_nonnegative","value":"\"house_sessions\".\"state_version\" >= 0"}},"isRLSEnabled":false},"public.house_members":{"name":"house_members","schema":"","columns":{"id":{"name":"id","type":"uuid","primaryKey":true,"notNull":true,"default":"gen_random_uuid()"},"session_id":{"name":"session_id","type":"uuid","primaryKey":false,"notNull":true},"principal_id":{"name":"principal_id","type":"text","primaryKey":false,"notNull":true},"role":{"name":"role","type":"member_role","typeSchema":"public","primaryKey":false,"notNull":true},"status":{"name":"status","type":"member_status","typeSchema":"public","primaryKey":false,"notNull":true,"default":"'active'"},"created_at":{"name":"created_at","type":"timestamp with time zone","primaryKey":false,"notNull":true,"default":"now()"},"updated_at":{"name":"updated_at","type":"timestamp with time zone","primaryKey":false,"notNull":true,"default":"now()"}},"indexes":{"house_members_session_principal_unique":{"name":"house_members_session_principal_unique","columns":[{"expression":"session_id","isExpression":false,"asc":true,"nulls":"last"},{"expression":"principal_id","isExpression":false,"asc":true,"nulls":"last"}],"isUnique":true,"concurrently":false,"method":"btree","with":{}},"house_members_session_id_id_unique":{"name":"house_members_session_id_id_unique","columns":[{"expression":"session_id","isExpression":false,"asc":true,"nulls":"last"},{"expression":"id","isExpression":false,"asc":true,"nulls":"last"}],"isUnique":true,"concurrently":false,"method":"btree","with":{}}},"foreignKeys":{"house_members_session_id_house_sessions_session_id_fk":{"name":"house_members_session_id_house_sessions_session_id_fk","tableFrom":"house_members","tableTo":"house_sessions","columnsFrom":["session_id"],"columnsTo":["session_id"],"onDelete":"cascade","onUpdate":"no action"}},"compositePrimaryKeys":{},"uniqueConstraints":{},"policies":{},"checkConstraints":{},"isRLSEnabled":false},"public.session_credentials":{"name":"session_credentials","schema":"","columns":{"id":{"name":"id","type":"uuid","primaryKey":true,"notNull":true,"default":"gen_random_uuid()"},"session_id":{"name":"session_id","type":"uuid","primaryKey":false,"notNull":true},"member_id":{"name":"member_id","type":"uuid","primaryKey":false,"notNull":true},"credential_hash":{"name":"credential_hash","type":"text","primaryKey":false,"notNull":true},"credential_type":{"name":"credential_type","type":"credential_type","typeSchema":"public","primaryKey":false,"notNull":true},"expires_at":{"name":"expires_at","type":"timestamp with time zone","primaryKey":false,"notNull":true},"revoked_at":{"name":"revoked_at","type":"timestamp with time zone","primaryKey":false,"notNull":false},"created_at":{"name":"created_at","type":"timestamp with time zone","primaryKey":false,"notNull":true,"default":"now()"}},"indexes":{"session_credentials_hash_unique":{"name":"session_credentials_hash_unique","columns":[{"expression":"credential_hash","isExpression":false,"asc":true,"nulls":"last"}],"isUnique":true,"concurrently":false,"method":"btree","with":{}}},"foreignKeys":{"session_credentials_session_id_house_sessions_session_id_fk":{"name":"session_credentials_session_id_house_sessions_session_id_fk","tableFrom":"session_credentials","tableTo":"house_sessions","columnsFrom":["session_id"],"columnsTo":["session_id"],"onDelete":"cascade","onUpdate":"no action"},"session_credentials_member_session_fk":{"name":"session_credentials_member_session_fk","tableFrom":"session_credentials","tableTo":"house_members","columnsFrom":["session_id","member_id"],"columnsTo":["session_id","id"],"onDelete":"cascade","onUpdate":"no action"}},"compositePrimaryKeys":{},"uniqueConstraints":{},"policies":{},"checkConstraints":{"session_credentials_hash_sha256":{"name":"session_credentials_hash_sha256","value":"length(\"session_credentials\".\"credential_hash\") = 64"}},"isRLSEnabled":false},"public.house_events":{"name":"house_events","schema":"","columns":{"id":{"name":"id","type":"uuid","primaryKey":true,"notNull":true,"default":"gen_random_uuid()"},"session_id":{"name":"session_id","type":"uuid","primaryKey":false,"notNull":true},"event_type":{"name":"event_type","type":"text","primaryKey":false,"notNull":true},"payload":{"name":"payload","type":"jsonb","primaryKey":false,"notNull":true,"default":"'{}'::jsonb"},"idempotency_key":{"name":"idempotency_key","type":"text","primaryKey":false,"notNull":true},"created_at":{"name":"created_at","type":"timestamp with time zone","primaryKey":false,"notNull":true,"default":"now()"}},"indexes":{"house_events_session_idempotency_unique":{"name":"house_events_session_idempotency_unique","columns":[{"expression":"session_id","isExpression":false,"asc":true,"nulls":"last"},{"expression":"idempotency_key","isExpression":false,"asc":true,"nulls":"last"}],"isUnique":true,"concurrently":false,"method":"btree","with":{}}},"foreignKeys":{"house_events_session_id_house_sessions_session_id_fk":{"name":"house_events_session_id_house_sessions_session_id_fk","tableFrom":"house_events","tableTo":"house_sessions","columnsFrom":["session_id"],"columnsTo":["session_id"],"onDelete":"cascade","onUpdate":"no action"}},"compositePrimaryKeys":{},"uniqueConstraints":{},"policies":{},"checkConstraints":{},"isRLSEnabled":false}},"enums":{"public.credential_type":{"name":"credential_type","schema":"public","values":["controller","display"]},"public.member_role":{"name":"member_role","schema":"public","values":["owner","controller","display"]},"public.member_status":{"name":"member_status","schema":"public","values":["active","revoked"]},"public.time_of_day":{"name":"time_of_day","schema":"public","values":["day","night"]}},"schemas":{},"sequences":{},"roles":{},"policies":{},"views":{},"_meta":{"columns":{},"schemas":{},"tables":{}}}}
+{
+  "id": "cef537fb-fb05-480e-ba1b-61777bf7955c",
+  "prevId": "00000000-0000-0000-0000-000000000000",
+  "version": "7",
+  "dialect": "postgresql",
+  "tables": {
+    "public.house_sessions": {
+      "name": "house_sessions",
+      "schema": "",
+      "columns": {
+        "session_id": {
+          "name": "session_id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "owner_id": {
+          "name": "owner_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "time_of_day": {
+          "name": "time_of_day",
+          "type": "time_of_day",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'day'"
+        },
+        "front_door_locked": {
+          "name": "front_door_locked",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "front_door_open": {
+          "name": "front_door_open",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "garage_door_open": {
+          "name": "garage_door_open",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "porch_light_on": {
+          "name": "porch_light_on",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "living_room_light_on": {
+          "name": "living_room_light_on",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "living_room_brightness_milli": {
+          "name": "living_room_brightness_milli",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1000
+        },
+        "living_room_fan_on": {
+          "name": "living_room_fan_on",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "bedroom_light_on": {
+          "name": "bedroom_light_on",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "bedroom_curtains_open": {
+          "name": "bedroom_curtains_open",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "kitchen_light_on": {
+          "name": "kitchen_light_on",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "ac_temp_celsius": {
+          "name": "ac_temp_celsius",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 23
+        },
+        "security_alarm_armed": {
+          "name": "security_alarm_armed",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "state_version": {
+          "name": "state_version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "house_sessions_brightness_range": {
+          "name": "house_sessions_brightness_range",
+          "value": "\"house_sessions\".\"living_room_brightness_milli\" BETWEEN 200 AND 2500"
+        },
+        "house_sessions_ac_temp_range": {
+          "name": "house_sessions_ac_temp_range",
+          "value": "\"house_sessions\".\"ac_temp_celsius\" BETWEEN 16 AND 30"
+        },
+        "house_sessions_state_version_nonnegative": {
+          "name": "house_sessions_state_version_nonnegative",
+          "value": "\"house_sessions\".\"state_version\" >= 0"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.house_members": {
+      "name": "house_members",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "session_id": {
+          "name": "session_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "principal_id": {
+          "name": "principal_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "role": {
+          "name": "role",
+          "type": "member_role",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "status": {
+          "name": "status",
+          "type": "member_status",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'active'"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "house_members_session_principal_unique": {
+          "name": "house_members_session_principal_unique",
+          "columns": [
+            {
+              "expression": "session_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "principal_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "house_members_session_id_house_sessions_session_id_fk": {
+          "name": "house_members_session_id_house_sessions_session_id_fk",
+          "tableFrom": "house_members",
+          "tableTo": "house_sessions",
+          "columnsFrom": [
+            "session_id"
+          ],
+          "columnsTo": [
+            "session_id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "house_members_session_id_id_unique": {
+          "name": "house_members_session_id_id_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "session_id",
+            "id"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.session_credentials": {
+      "name": "session_credentials",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "session_id": {
+          "name": "session_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "member_id": {
+          "name": "member_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "credential_hash": {
+          "name": "credential_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "credential_type": {
+          "name": "credential_type",
+          "type": "credential_type",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "revoked_at": {
+          "name": "revoked_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "session_credentials_hash_unique": {
+          "name": "session_credentials_hash_unique",
+          "columns": [
+            {
+              "expression": "credential_hash",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "session_credentials_session_id_house_sessions_session_id_fk": {
+          "name": "session_credentials_session_id_house_sessions_session_id_fk",
+          "tableFrom": "session_credentials",
+          "tableTo": "house_sessions",
+          "columnsFrom": [
+            "session_id"
+          ],
+          "columnsTo": [
+            "session_id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "session_credentials_member_session_fk": {
+          "name": "session_credentials_member_session_fk",
+          "tableFrom": "session_credentials",
+          "tableTo": "house_members",
+          "columnsFrom": [
+            "session_id",
+            "member_id"
+          ],
+          "columnsTo": [
+            "session_id",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "session_credentials_hash_sha256": {
+          "name": "session_credentials_hash_sha256",
+          "value": "length(\"session_credentials\".\"credential_hash\") = 64"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.house_events": {
+      "name": "house_events",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "session_id": {
+          "name": "session_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "event_type": {
+          "name": "event_type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "payload": {
+          "name": "payload",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'::jsonb"
+        },
+        "idempotency_key": {
+          "name": "idempotency_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "house_events_session_idempotency_unique": {
+          "name": "house_events_session_idempotency_unique",
+          "columns": [
+            {
+              "expression": "session_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "idempotency_key",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "house_events_session_id_house_sessions_session_id_fk": {
+          "name": "house_events_session_id_house_sessions_session_id_fk",
+          "tableFrom": "house_events",
+          "tableTo": "house_sessions",
+          "columnsFrom": [
+            "session_id"
+          ],
+          "columnsTo": [
+            "session_id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    }
+  },
+  "enums": {
+    "public.credential_type": {
+      "name": "credential_type",
+      "schema": "public",
+      "values": [
+        "controller",
+        "display"
+      ]
+    },
+    "public.member_role": {
+      "name": "member_role",
+      "schema": "public",
+      "values": [
+        "owner",
+        "controller",
+        "display"
+      ]
+    },
+    "public.member_status": {
+      "name": "member_status",
+      "schema": "public",
+      "values": [
+        "active",
+        "revoked"
+      ]
+    },
+    "public.time_of_day": {
+      "name": "time_of_day",
+      "schema": "public",
+      "values": [
+        "day",
+        "night"
+      ]
+    }
+  },
+  "schemas": {},
+  "sequences": {},
+  "roles": {},
+  "policies": {},
+  "views": {},
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  }
+}
