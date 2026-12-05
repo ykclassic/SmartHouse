@@ -24,14 +24,15 @@ export function RequestOwnerPasswordForm() {
 
     startTransition(async () => {
       try {
-        const result = await authClient.requestPasswordReset({
+        const result = await authClient.emailOtp.sendVerificationOtp({
           email: normalizedEmail,
-          redirectTo: `${window.location.origin}/auth/reset-password`,
+          type: "forget-password",
         });
         if (result.error) {
-          setError("The password setup request could not be completed. Try again later.");
+          setError("The password setup code could not be sent. Verify the owner email first or try again later.");
           return;
         }
+        setEmail(normalizedEmail);
         setSent(true);
       } catch {
         setError("The password setup service is temporarily unavailable. Try again later.");
@@ -43,9 +44,11 @@ export function RequestOwnerPasswordForm() {
     return (
       <div className="mt-8 space-y-4">
         <p className="text-sm leading-6 text-slate-300" role="status">
-          If this email belongs to the provisioned owner account, a password setup link has been sent. Check the inbox and spam folder. The link expires after one hour.
+          If this email belongs to the provisioned owner account, a password setup code has been sent. Enter it on the next screen.
         </p>
-        <Link href="/auth/sign-in" className="inline-block text-sm text-cyan-400">Return to sign in</Link>
+        <Link href={`/auth/reset-password?email=${encodeURIComponent(email)}`} className="block w-full rounded-lg bg-cyan-500 px-4 py-3 text-center font-semibold text-slate-950">
+          Enter code and create password
+        </Link>
       </div>
     );
   }
@@ -58,9 +61,9 @@ export function RequestOwnerPasswordForm() {
       </label>
       {error ? <p className="text-sm text-rose-300" role="alert">{error}</p> : null}
       <button className="w-full rounded-lg bg-cyan-500 px-4 py-3 font-semibold text-slate-950 disabled:cursor-not-allowed disabled:opacity-60" type="submit" disabled={pending}>
-        {pending ? "Requesting link…" : "Send password setup link"}
+        {pending ? "Sending code…" : "Send password setup code"}
       </button>
-      <p className="text-xs leading-5 text-slate-500">For the initial owner, verify the email address first. This form does not create accounts or grant house permissions.</p>
+      <p className="text-xs leading-5 text-slate-500">For the initial owner, verify the email address first. This flow does not create accounts or grant house permissions.</p>
       <Link href="/auth/verify-email" className="block text-sm text-cyan-400">Verify owner email</Link>
     </form>
   );
