@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { assertRecentAuthentication, OWNER_REAUTHENTICATION_WINDOW_MS } from "@/lib/auth/owner-context";
 
+function expectReauthenticationRequired(action: () => void) {
+  expect(action).toThrowError(
+    expect.objectContaining({ code: "REAUTHENTICATION_REQUIRED" }),
+  );
+}
+
 describe("owner recent-authentication policy", () => {
   const now = new Date("2026-12-05T10:00:00.000Z");
 
@@ -11,15 +17,17 @@ describe("owner recent-authentication policy", () => {
   });
 
   it("rejects an older session", () => {
-    expect(() => assertRecentAuthentication(
+    expectReauthenticationRequired(() => assertRecentAuthentication(
       new Date(now.getTime() - OWNER_REAUTHENTICATION_WINDOW_MS - 1), now,
-    )).toThrow("REAUTHENTICATION_REQUIRED");
+    ));
   });
 
   it("rejects future or invalid timestamps", () => {
-    expect(() => assertRecentAuthentication(new Date(now.getTime() + 1), now))
-      .toThrow("REAUTHENTICATION_REQUIRED");
-    expect(() => assertRecentAuthentication(new Date(Number.NaN), now))
-      .toThrow("REAUTHENTICATION_REQUIRED");
+    expectReauthenticationRequired(() =>
+      assertRecentAuthentication(new Date(now.getTime() + 1), now),
+    );
+    expectReauthenticationRequired(() =>
+      assertRecentAuthentication(new Date(Number.NaN), now),
+    );
   });
 });
