@@ -17,9 +17,9 @@ A browser-based simulated smart house with a real-time 3D display and a separate
 - `/display` — read-only display entry point; waits for an authorized display session.
 - `/remote` — controller entry point; waits for configured authentication.
 - `/auth/sign-in` — owner sign-in.
-- `/auth/verify-email` — verification-code flow for a pre-provisioned owner identity.
-- `/auth/forgot-password` — request a password setup/reset link.
-- `/auth/reset-password` — choose a password from the emailed, time-limited link.
+- `/auth/verify-email` — send and verify an email OTP for the pre-provisioned owner identity.
+- `/auth/forgot-password` — request a password setup/reset OTP.
+- `/auth/reset-password` — enter the OTP and create a password.
 - `/api/health` — process health endpoint; does not imply database connectivity.
 
 ## Stack
@@ -39,7 +39,7 @@ Next.js 16 App Router, React 19, TypeScript strict mode, Tailwind CSS 4, Drizzle
 
 Neon Auth is the selected owner identity provider. Owner routes are protected by Neon Auth session middleware and server-side session checks. The same-origin auth API proxy explicitly blocks sign-up requests; there is no public registration form or public owner-bootstrap endpoint.
 
-The initial owner identity is provisioned through the approved Neon Auth administration process. The owner verifies control of the provisioned email using a one-time code, then requests a password setup link and chooses their own password. Password reset links are time-limited; the development branch is configured to revoke existing sessions after a successful reset. The auth proxy enforces a 12–128 character password policy for reset and change requests. Passwords are submitted directly to Neon Auth and are not stored by the application.
+The initial owner identity is provisioned through the approved Neon Auth administration process. The owner can verify email ownership using the Email OTP `email-verification` flow, then request a separate `forget-password` OTP and create a password directly through Neon Auth. The UI and same-origin auth proxy enforce a 12–128 character password policy. Passwords and OTPs are not stored by SmartHouse.
 
 A verified Neon Auth identity does **not** automatically receive a house-owner role. The application database membership record remains authoritative. Controller and display access remain separate, role-scoped bearer credentials. Never expose Neon Auth cookie secrets or database credentials to browser code.
 
