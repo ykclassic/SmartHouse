@@ -410,3 +410,48 @@ A package-registry metadata check was attempted with npm for the Next.js 16 rele
 - [ ] Drizzle transaction integration proof (requires separately authorized database access).
 
 No external infrastructure has been created, and no credentials have been requested or configured.
+
+
+### 10.9 Public package metadata cross-check — 2026-12-05
+
+Because direct npm registry access from the local shell failed with DNS error `EAI_AGAIN`, public npm package pages and upstream package manifests were cross-checked separately. This is a documentation-level metadata review only; it is not a successful local dependency resolution.
+
+Observed package-page versions at review time:
+
+| Package | Public package page version | Interpretation |
+|---|---:|---|
+| `next` | 16.5.0 | Candidate current stable release; exact local install still unverified |
+| `react` | 19.3.1 | Candidate current stable release; exact local install still unverified |
+| `@react-three/fiber` | 9.8.2 | Candidate current stable release; published peer manifest not confirmed in this environment |
+| `@react-three/drei` | 10.7.9 | Candidate current stable release; published peer manifest not confirmed in this environment |
+
+Sources:
+- https://www.npmjs.com/package/next
+- https://www.npmjs.com/package/react
+- https://www.npmjs.com/package/@react-three/fiber
+- https://www.npmjs.com/package/@react-three/drei
+
+**Important React/Fiber compatibility caution:** the upstream Fiber repository's currently visible package manifest identifies itself as 9.7.0 and declares `react` and `react-dom` peer ranges `>=19 <19.3`, while the npm package page reports Fiber 9.8.2 and React 19.3.1. The repository manifest is not the manifest for the published 9.8.2 tarball, so it cannot establish that 9.8.2 rejects React 19.3.1. It does, however, demonstrate why package-page version numbers alone are insufficient. The published 9.8.2 manifest must be checked directly during successful npm resolution. Do not use `--force`, `--legacy-peer-deps`, or overrides to suppress a real peer conflict.
+
+Upstream manifest reviewed:
+- https://raw.githubusercontent.com/pmndrs/react-three-fiber/master/packages/fiber/package.json
+
+The upstream Drei manifest currently specifies peer ranges `@react-three/fiber: ^9.0.0`, `react: ^19`, `react-dom: ^19`, and `three: >=0.159`; however, that repository manifest is not proof of the exact published 10.7.9 artifact. Confirm the published artifact before pinning:
+- https://raw.githubusercontent.com/pmndrs/drei/master/package.json
+
+Next.js 16's published package manifest currently declares React and React DOM peer support for `^18.2.0` or `^19.0.0` and Node.js engine minimum `>=20.9.0`. That makes React 19.3.1 appear acceptable to Next.js itself, but does not settle Fiber compatibility:
+- https://github.com/vercel/next.js/blob/canary/packages/next/package.json
+
+**Revised compatibility gate:** do not finalize the React/Fiber pair until the exact published manifests for the selected Fiber and Drei versions have been inspected and npm resolves the complete graph without peer overrides. A conservative React 19.2.x candidate may be tested if the published Fiber artifact still excludes React 19.3.x, but no version choice is approved by this note.
+
+### 10.10 Compatibility review status correction
+
+- [x] Current public package-page versions recorded as candidates.
+- [x] Upstream Fiber and Drei peer-dependency declarations reviewed.
+- [x] Potential React 19.3.x / Fiber peer-range mismatch flagged for artifact-level verification.
+- [ ] Published tarball metadata confirmed for exact Fiber/Drei candidates.
+- [ ] npm registry reachable from the local build environment.
+- [ ] Full dependency graph resolves without peer overrides.
+- [ ] Lockfile, clean install, typecheck, lint, unit tests, and production build pass.
+
+The application scaffold and lockfile remain intentionally uncreated. This avoids committing a dependency graph whose key 3D renderer peer compatibility has not been established.
