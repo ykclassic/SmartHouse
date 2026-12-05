@@ -1,0 +1,54 @@
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: smarthouse
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres -d smarthouse"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/smarthouse
+      AUTH_PROVIDER: unconfigured
+      CI: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.23.5
+          cache: npm
+      - name: Generate lockfile from reviewed dependency ranges
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund --strict-peer-deps
+      - name: Install dependencies
+        run: npm ci --ignore-scripts --no-audit --no-fund --strict-peer-deps
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Lint
+        run: npm run lint
+      - name: Unit tests
+        run: npm test
+      - name: Apply migration to ephemeral PostgreSQL
+        run: npm run db:migrate
+      - name: Production build
+        run: npm run build
+      - name: Upload generated lockfile evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: phase-2-package-lock
+          path: package-lock.json
+          if-no-files-found: ignore
+          retention-days: 14

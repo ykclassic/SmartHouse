@@ -1,0 +1,6 @@
+import {and,eq} from "drizzle-orm";
+import {db} from "@/db";
+import {houseSessions} from "@/db/schema";
+import {AppError} from "@/lib/errors";
+import {statePatchSchema,type StatePatch} from "@/lib/validation/house-state";
+export async function updateHouseState(sessionId:string,expectedVersion:number,input:StatePatch){const changes=statePatchSchema.parse(input);return db.transaction(async tx=>{const [current]=await tx.select().from(houseSessions).where(eq(houseSessions.sessionId,sessionId)).for("update").limit(1);if(!current)throw new AppError("NOT_FOUND","House session not found.",404);if(current.stateVersion!==expectedVersion)throw new AppError("STATE_VERSION_CONFLICT","House state has changed.",409,{expectedVersion,actualVersion:current.stateVersion});const next={...changes};if(next.frontDoorOpen===true)next.frontDoorLocked=false;if(next.frontDoorLocked===true)next.frontDoorOpen=false;const [updated]=await tx.update(houseSessions).set({...next,livingRoomBrightness:next.livingRoomBrightness===undefined?undefined:Math.round(next.livingRoomBrightness*1000),stateVersion:current.stateVersion+1,updatedAt:new Date()}).where(and(eq(houseSessions.sessionId,sessionId),eq(houseSessions.stateVersion,expectedVersion))).returning();if(!updated)throw new AppError("STATE_VERSION_CONFLICT","House state has changed.",409,{expectedVersion});return updated;});}

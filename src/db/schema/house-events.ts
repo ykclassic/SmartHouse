@@ -1,0 +1,3 @@
+import {jsonb,pgTable,text,timestamp,uuid,uniqueIndex} from "drizzle-orm/pg-core";
+import {houseSessions} from "./house-sessions";
+export const houseEvents=pgTable("house_events",{id:uuid("id").defaultRandom().primaryKey(),sessionId:uuid("session_id").notNull().references(()=>houseSessions.sessionId,{onDelete:"cascade"}),eventType:text("event_type").notNull(),payload:jsonb("payload").$type<Record<string,unknown>>().notNull().default({}),idempotencyKey:text("idempotency_key").notNull(),createdAt:timestamp("created_at",{withTimezone:true}).notNull().defaultNow()},t=>[uniqueIndex("house_events_session_idempotency_unique").on(t.sessionId,t.idempotencyKey)]);
