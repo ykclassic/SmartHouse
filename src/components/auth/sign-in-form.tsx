@@ -52,11 +52,12 @@ export function SignInForm() {
       </form>
       <div className="flex flex-wrap justify-between gap-3 text-sm">
         <Link href="/auth/forgot-password" className="text-cyan-400">Set up or reset password</Link>
-        <Link href="/auth/verify-email" className="text-cyan-400">Verify owner email</Link>
+        <Link href="/auth/verify-email" className="text-cyan-400">Verify email</Link>
       </div>
       <p className="text-xs leading-5 text-slate-500">
-        Public registration is disabled. Only an owner identity provisioned by the deployment administrator can sign in.
+        New testing users can create an account, verify their email, and receive their own isolated house.
       </p>
+      <Link href="/auth/sign-up" className="block text-sm font-semibold text-cyan-400">Create a testing account</Link>
     </div>
   );
 }
