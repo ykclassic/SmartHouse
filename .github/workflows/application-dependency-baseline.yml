@@ -57,6 +57,8 @@ jobs:
             "drizzle-kit"
             "@neon/realtime"
             "@neon/realtime-react"
+            "@neon/realtime-drizzle"
+            "ws"
             "zod"
             "tailwindcss@^4"
             "@tailwindcss/postcss@^4"
@@ -70,11 +72,12 @@ jobs:
             "@types/react@^19"
             "@types/react-dom@^19"
             "@types/three"
+            "@types/ws"
             "eslint@^9"
             "eslint-config-next@^16"
             "vitest"
             "@vitejs/plugin-react"
-            "jsdom"
+            "jsdom@^27"
             "@testing-library/react"
             "@testing-library/jest-dom"
             "@playwright/test"
@@ -91,8 +94,6 @@ jobs:
               echo "--- $package"
               npm view "$package" version peerDependencies engines --json
             done
-            echo "===== Optional Neon Drizzle adapter metadata ====="
-            npm view @neon/realtime-drizzle version peerDependencies engines --json || true
           } | tee "$GITHUB_WORKSPACE/baseline-report/package-metadata.txt"
 
           npm install --package-lock-only --ignore-scripts --no-audit --no-fund --strict-peer-deps \
@@ -112,7 +113,7 @@ jobs:
           npm ls --all
           npm ls --all > "$GITHUB_WORKSPACE/baseline-report/npm-ls.txt"
 
-      - name: Type-check representative framework and renderer imports
+      - name: Type-check framework, database, realtime, and renderer imports
         shell: bash
         run: |
           set -euo pipefail
@@ -123,18 +124,24 @@ jobs:
           import { OrbitControls } from "@react-three/drei";
           import * as THREE from "three";
           import { z } from "zod";
-          import { drizzle } from "drizzle-orm/neon-http";
-          import { neon } from "@neondatabase/serverless";
+          import { drizzle as drizzleHttp } from "drizzle-orm/neon-http";
+          import { drizzle as drizzleWebSocket } from "drizzle-orm/neon-serverless";
+          import { neon, Pool } from "@neondatabase/serverless";
+          import { drizzleAdapter } from "@neon/realtime-drizzle";
           import type { Metadata } from "next";
+          import WebSocket from "ws";
           import "@neon/realtime";
           import "@neon/realtime-react";
 
           const schema = z.object({ enabled: z.boolean() });
           const sql = neon("postgresql://user:password@example.invalid/db");
-          const db = drizzle(sql);
+          const httpDb = drizzleHttp(sql);
+          const pool = new Pool({ connectionString: "postgresql://user:password@example.invalid/db" });
+          const websocketDb = drizzleWebSocket(pool);
+          const adapter = drizzleAdapter();
           const scene = <Canvas><mesh><boxGeometry args={[1, 1, 1]} /><meshStandardMaterial /></mesh><OrbitControls /></Canvas>;
           const metadata: Metadata = { title: "SmartHouse compatibility check" };
-          void [React, THREE, schema, db, scene, metadata];
+          void [React, THREE, schema, httpDb, websocketDb, adapter, WebSocket, scene, metadata];
           EOF
           npx tsc --noEmit --strict --skipLibCheck --target ES2022 --module ESNext --moduleResolution bundler --jsx react-jsx --esModuleInterop compatibility-smoke.tsx
 
