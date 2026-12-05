@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition, type FormEvent } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { authClient } from "@/lib/auth/client";
 import {
@@ -12,6 +12,7 @@ import {
 type Step = "email" | "code" | "verified";
 
 export function VerifyOwnerEmailForm() {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const initialEmail = searchParams.get("email") ?? "";
   const [step, setStep] = useState<Step>(initialEmail ? "code" : "email");
@@ -72,7 +73,11 @@ export function VerifyOwnerEmailForm() {
           return;
         }
         setStep("verified");
-        setMessage("Email verified. Sign in to create your first house.");
+        setMessage("Email verified. Creating your first house…");
+        // Neon Auth is configured to create a session after successful OTP
+        // verification. The protected owner route provisions the house.
+        router.replace("/owner");
+        router.refresh();
       } catch {
         setError("Email verification failed. Request a new code and try again.");
       }
@@ -136,8 +141,8 @@ export function VerifyOwnerEmailForm() {
       {step === "verified" ? (
         <div className="space-y-4">
           <p className="text-sm text-emerald-300" role="status">Email verification completed.</p>
-          <Link href="/auth/sign-in?verified=1" className="block w-full rounded-lg bg-cyan-500 px-4 py-3 text-center font-semibold text-slate-950">
-            Continue to sign in
+          <Link href="/owner" className="block w-full rounded-lg bg-cyan-500 px-4 py-3 text-center font-semibold text-slate-950">
+            Continue to your house
           </Link>
         </div>
       ) : null}
