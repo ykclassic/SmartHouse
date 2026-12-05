@@ -45,20 +45,7 @@ CREATE TABLE "session_credentials" (
  "expires_at" timestamptz NOT NULL,
  "revoked_at" timestamptz,
  "created_at" timestamptz DEFAULT now() NOT NULL,
- CONSTRAINT "session_credentials_hash_sha256" CHECK (length("credential_hash") = 64 AND "credential_hash" ~ '^[0-9a-f]{64},
- CONSTRAINT "session_credentials_member_session_fk" FOREIGN KEY ("session_id","member_id") REFERENCES "house_members"("session_id","id") ON DELETE CASCADE
-);--> statement-breakpoint
-CREATE UNIQUE INDEX "session_credentials_hash_unique" ON "session_credentials" USING btree ("credential_hash");--> statement-breakpoint
-CREATE TABLE "house_events" (
- "id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
- "session_id" uuid NOT NULL REFERENCES "house_sessions"("session_id") ON DELETE CASCADE,
- "event_type" text NOT NULL,
- "payload" jsonb DEFAULT '{}'::jsonb NOT NULL,
- "idempotency_key" text NOT NULL,
- "created_at" timestamptz DEFAULT now() NOT NULL
-);--> statement-breakpoint
-CREATE UNIQUE INDEX "house_events_session_idempotency_unique" ON "house_events" USING btree ("session_id","idempotency_key");
-),
+ CONSTRAINT "session_credentials_hash_sha256" CHECK (length("credential_hash") = 64 AND "credential_hash" ~ '^[0-9a-f]{64}$'),
  CONSTRAINT "session_credentials_member_session_fk" FOREIGN KEY ("session_id","member_id") REFERENCES "house_members"("session_id","id") ON DELETE CASCADE
 );--> statement-breakpoint
 CREATE UNIQUE INDEX "session_credentials_hash_unique" ON "session_credentials" USING btree ("credential_hash");--> statement-breakpoint
