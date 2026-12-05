@@ -1,6 +1,11 @@
 name: Dependency compatibility probe
 
 on:
+  push:
+    branches:
+      - chore/dependency-compatibility-probe
+    paths:
+      - .github/workflows/dependency-compatibility.yml
   workflow_dispatch:
 
 permissions:
