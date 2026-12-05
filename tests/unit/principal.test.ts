@@ -7,6 +7,11 @@ describe("authenticated principal key", () => {
       .not.toBe(principalKey({ issuer: "issuer-b", subject: "user-1" }));
   });
 
+  it("preserves opaque claim values without trimming", () => {
+    expect(principalKey({ issuer: "issuer", subject: "user" }))
+      .not.toBe(principalKey({ issuer: " issuer", subject: "user" }));
+  });
+
   it("rejects blank or oversized identity claims", () => {
     expect(() => principalKey({ issuer: " ", subject: "user-1" })).toThrow(
       "INVALID_AUTHENTICATED_PRINCIPAL",
