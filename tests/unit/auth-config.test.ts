@@ -25,6 +25,7 @@ describe("Neon Auth configuration", () => {
 
   it("rejects a short cookie secret", () => {
     expect(() => readNeonAuthConfig({
+      NODE_ENV: "test",
       NEON_AUTH_BASE_URL: "https://auth.example.test",
       NEON_AUTH_COOKIE_SECRET: "too-short",
     } as NodeJS.ProcessEnv)).toThrow("at least 32 characters");
