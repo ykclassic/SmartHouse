@@ -27,7 +27,8 @@ The initial owner account setup implementation had two flow mismatches: the veri
 Neon Auth (Managed Better Auth) is the selected owner identity provider. The implementation includes:
 - The current @neon/auth Next.js server and browser clients.
 - A same-origin /api/auth/[...path] proxy.
-- Owner sign-in at /auth/sign-in, with visible links to both owner email verification and password setup.
+- Testing-only self-registration at /auth/sign-up through the validated email/password endpoint.
+- Owner sign-in at /auth/sign-in.
 - Email verification at /auth/verify-email using `emailOtp.sendVerificationOtp({ email, type: "email-verification" })`, followed by `emailOtp.verifyEmail({ email, otp })`.
 - Password setup/reset at /auth/forgot-password and /auth/reset-password using `emailOtp.sendVerificationOtp({ email, type: "forget-password" })` and `emailOtp.resetPassword({ email, otp, password })`.
 - Owner route middleware and server-side session checks.
@@ -36,11 +37,17 @@ Neon Auth (Managed Better Auth) is the selected owner identity provider. The imp
 
 ### Registration and privilege boundaries
 
-The application explicitly rejects registration POST endpoints. There is no public sign-up form or public owner-bootstrap endpoint. The initial owner identity is provisioned through the approved Neon Auth administration process. The owner proves control of the provisioned email address with an email-verification OTP, then requests a separate password-reset OTP and chooses their own password.
+For the testing environment, the same-origin auth proxy permits only POST `/api/auth/sign-up/email`. It validates a non-empty name (1–100 characters), email address, and password (12–128 characters); unsupported sign-up methods and malformed payloads are rejected. The account form calls Neon Auth email/password registration, requests an Email OTP, and sends the user to the email verification screen.
 
-A Neon Auth identity is not itself a house-owner role. Application authorization still requires a matching active `house_members` owner membership. Email verification and password setup must never insert or elevate a house membership.
+Email verification uses the `email-verification` OTP method. An unverified identity cannot enter the owner onboarding path. After successful verification and sign-in, the owner page derives the principal from the verified Neon Auth user ID and configured issuer. It never trusts an email address, owner ID, or session ID submitted by the browser.
 
-The password setup UI requires 12–128 characters and confirmation. The same-origin auth proxy independently enforces 12–128 characters for the Email OTP password-reset endpoint as well as the standard reset/change endpoints. Neon Auth remains the password authority; the application does not persist or log password values. OTP expiry and rate limits are enforced by Neon Auth.
+The first house and owner membership are inserted in one PostgreSQL transaction. A transaction-scoped advisory lock keyed by the issuer-scoped principal serializes concurrent first-login requests. The service returns the existing house on retries, creates an active owner membership if the first house exists without one, and fails closed if an existing owner membership is revoked or has a different role. House authorization still requires a matching active membership; cross-tenant access returns the same not-found response as an unknown house.
+
+### Testing onboarding versus production onboarding
+
+Self-registration is enabled only as a testing workflow. It exists to let each test user create and own an isolated house. It is not the production account lifecycle. Production onboarding—including any invitation, identity proofing, house claim/creation, or account recovery process—will be designed and reviewed separately before production use. Do not enable this testing registration flow in a production deployment.
+
+The password setup/reset UI requires 12–128 characters and confirmation. The same-origin auth proxy independently enforces 12–128 characters for the Email OTP password-reset endpoint as well as the standard reset/change endpoints. Neon Auth remains the password authority; the application does not persist or log password values. OTP expiry and rate limits are enforced by Neon Auth.
 
 ### Current development Neon Auth configuration
 
