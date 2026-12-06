@@ -6,7 +6,8 @@ import { drizzleParsers } from "@neon/realtime-drizzle/client";
 
 type DisplayConnection = {
   sessionId: string;
-  sealedQuery: SealedLiveQuery;
+  stateQuery: SealedLiveQuery;
+  eventsQuery: SealedLiveQuery;
   realtimeUrl: string;
 };
 
@@ -16,29 +17,61 @@ type Snapshot = {
   error?: string;
 };
 
+type HouseEvent = { id: string; event_type: string; created_at: string };
+
 export function DisplayRealtimePanel({ connection }: { connection: DisplayConnection }) {
   const [snapshot, setSnapshot] = useState<Snapshot>({ status: "connecting", data: [] });
+  const [recentEvent, setRecentEvent] = useState<HouseEvent | null>(null);
 
   useEffect(() => {
     const client = createRealtimeClient({
       url: connection.realtimeUrl,
       parsers: { ...drizzleParsers },
     });
-    let subscription: ReturnType<typeof client.subscribe> | undefined;
+    const seenKey = `smarthouse:seen-events:${connection.sessionId}`;
+    let seen = new Set<string>();
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(seenKey) ?? "[]");
+      if (Array.isArray(saved)) seen = new Set(saved.filter((value): value is string => typeof value === "string"));
+    } catch {
+      seen = new Set();
+    }
+
+    let stateSubscription: ReturnType<typeof client.subscribe> | undefined;
+    let eventSubscription: ReturnType<typeof client.subscribe> | undefined;
     let disposed = false;
     let refreshing = false;
 
-    const subscribe = (query: SealedLiveQuery) => {
+    const rememberEvent = (event: HouseEvent) => {
+      if (!event.id || seen.has(event.id)) return;
+      seen.add(event.id);
+      if (seen.size > 1000) seen = new Set(Array.from(seen).slice(-500));
+      try { sessionStorage.setItem(seenKey, JSON.stringify(Array.from(seen))); } catch { /* Storage is optional. */ }
+      setRecentEvent(event);
+    };
+
+    const subscribe = (stateQuery: SealedLiveQuery, eventsQuery: SealedLiveQuery) => {
       if (disposed) return;
-      subscription?.unsubscribe();
-      subscription = client.subscribe(query);
-      subscription.onChange((next) => {
+      stateSubscription?.unsubscribe();
+      eventSubscription?.unsubscribe();
+
+      stateSubscription = client.subscribe(stateQuery);
+      stateSubscription.onChange((next) => {
         setSnapshot({
           status: next.status,
           data: next.data ?? [],
           ...(next.error ? { error: next.error.message } : {}),
         });
         if (next.status === "stale") void renew();
+      });
+
+      eventSubscription = client.subscribe(eventsQuery);
+      eventSubscription.onChange((next) => {
+        if (next.status === "error") {
+          setSnapshot((current) => ({ ...current, error: next.error?.message ?? "Event subscription failed." }));
+          return;
+        }
+        for (const event of (next.data ?? []) as HouseEvent[]) rememberEvent(event);
       });
     };
 
@@ -60,7 +93,7 @@ export function DisplayRealtimePanel({ connection }: { connection: DisplayConnec
           return;
         }
         const body = await response.json();
-        subscribe(body.sealedQuery as SealedLiveQuery);
+        subscribe(body.stateQuery as SealedLiveQuery, body.eventsQuery as SealedLiveQuery);
       } catch {
         setSnapshot((current) => ({ ...current, status: "stale", error: "Unable to renew display authorization." }));
       } finally {
@@ -68,13 +101,14 @@ export function DisplayRealtimePanel({ connection }: { connection: DisplayConnec
       }
     };
 
-    subscribe(connection.sealedQuery);
+    subscribe(connection.stateQuery, connection.eventsQuery);
     const interval = window.setInterval(() => void renew(), 45_000);
 
     return () => {
       disposed = true;
       window.clearInterval(interval);
-      subscription?.unsubscribe();
+      stateSubscription?.unsubscribe();
+      eventSubscription?.unsubscribe();
       client.close();
     };
   }, [connection]);
@@ -88,9 +122,14 @@ export function DisplayRealtimePanel({ connection }: { connection: DisplayConnec
         </span>
       </div>
       <p className="mt-2 text-sm text-slate-400">
-        Session-scoped live state. The display credential remains in an HttpOnly cookie.
+        Session-scoped house state and event subscriptions. Credentials remain in HttpOnly cookies.
       </p>
       {snapshot.error ? <p role="alert" className="mt-3 text-sm text-rose-300">{snapshot.error}</p> : null}
+      {recentEvent ? (
+        <p className="mt-3 rounded-lg border border-cyan-900 bg-slate-950 p-3 text-sm text-cyan-200" aria-live="polite">
+          {recentEvent.event_type.replaceAll("_", " ")} · {new Date(recentEvent.created_at).toLocaleTimeString()}
+        </p>
+      ) : null}
       <pre className="mt-4 max-h-96 overflow-auto rounded-lg bg-slate-950 p-3 text-xs text-slate-300">
         {snapshot.data.length ? JSON.stringify(snapshot.data, null, 2) : "Waiting for the initial authorized snapshot…"}
       </pre>
