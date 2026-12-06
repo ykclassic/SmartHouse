@@ -1,4 +1,5 @@
 import { cookies } from "next/headers";
+import { isSameOriginRequest } from "@/lib/http/origin";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { resolveSessionCredential } from "@/services/credential.service";
