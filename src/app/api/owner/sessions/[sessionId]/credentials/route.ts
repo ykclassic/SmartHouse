@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { isSameOriginRequest } from "@/lib/http/origin";
 import { z } from "zod";
 import { toErrorResponse } from "@/lib/errors";
 import { createSessionAccessCredential } from "@/services/session-access.service";
