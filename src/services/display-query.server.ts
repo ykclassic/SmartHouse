@@ -1,19 +1,22 @@
 import "server-only";
 
-import { eq } from "drizzle-orm";
+import { asc, eq, gte } from "drizzle-orm";
 import { db } from "@/db";
-import { houseSessions } from "@/db/schema";
+import { houseEvents, houseSessions } from "@/db/schema";
 import { AppError } from "@/lib/errors";
 import { resolveSessionCredential } from "@/services/credential.service";
 import { getRealtimeServer } from "@/services/realtime.server";
 
 /**
- * The session identifier is only a query parameter, never an authentication
- * factor. A currently valid display credential is required before sealing.
+ * The session identifier is a query parameter, never an authentication factor.
+ * The same session-scoped credential is checked before either query is sealed.
  */
-export async function sealDisplayHouseQuery(sessionId: string, credential: string) {
+export async function sealDisplayHouseQueries(
+  sessionId: string,
+  credential: string,
+  connectedSince: Date,
+) {
   const principal = await resolveSessionCredential(credential);
-
   if (
     !principal ||
     principal.sessionId !== sessionId ||
@@ -23,9 +26,11 @@ export async function sealDisplayHouseQuery(sessionId: string, credential: strin
     throw new AppError("UNAUTHENTICATED", "A valid display credential is required.", 401);
   }
 
-  // The sealed capability contains this exact session-scoped, read-only query.
-  // It is short-lived and is returned only to the credential holder.
-  const query = db
+  if (!(connectedSince instanceof Date) || !Number.isFinite(connectedSince.getTime())) {
+    throw new AppError("VALIDATION_ERROR", "Display connection cursor is invalid.", 400);
+  }
+
+  const stateQuery = db
     .select({
       session_id: houseSessions.sessionId,
       time_of_day: houseSessions.timeOfDay,
@@ -47,5 +52,31 @@ export async function sealDisplayHouseQuery(sessionId: string, credential: strin
     .from(houseSessions)
     .where(eq(houseSessions.sessionId, sessionId));
 
-  return getRealtimeServer().seal({ query });
+  // A fixed server-issued cursor makes the event query deterministic. The
+  // cursor is held in an HttpOnly cookie and reused during query renewal.
+  const eventsQuery = db
+    .select({
+      id: houseEvents.id,
+      event_type: houseEvents.eventType,
+      payload: houseEvents.payload,
+      idempotency_key: houseEvents.idempotencyKey,
+      created_at: houseEvents.createdAt,
+    })
+    .from(houseEvents)
+    .where(
+      // Session filtering is mandatory because Neon Realtime does not enforce
+      // PostgreSQL RLS on live queries.
+      eq(houseEvents.sessionId, sessionId),
+    )
+    .where(gte(houseEvents.createdAt, connectedSince))
+    .orderBy(asc(houseEvents.createdAt), asc(houseEvents.id))
+    .limit(1000);
+
+  const realtime = getRealtimeServer();
+  const [sealedStateQuery, sealedEventsQuery] = await Promise.all([
+    realtime.seal({ query: stateQuery }),
+    realtime.seal({ query: eventsQuery }),
+  ]);
+
+  return { stateQuery: sealedStateQuery, eventsQuery: sealedEventsQuery };
 }
