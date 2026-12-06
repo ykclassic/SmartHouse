@@ -1,102 +1,89 @@
 import { cookies } from "next/headers";
-import { isSameOriginRequest } from "@/lib/http/origin";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { toErrorResponse } from "@/lib/errors";
-import { sealDisplayHouseQuery } from "@/services/display-query.server";
+import { isSameOriginRequest } from "@/lib/http/origin";
+import { sealDisplayHouseQueries } from "@/services/display-query.server";
 import { getRealtimeBrowserUrl } from "@/services/realtime.server";
 
-const credentialSchema = z.object({
-  credential: z.string().regex(/^[A-Za-z0-9_-]{43}$/),
-}).strict();
-
+const credentialSchema = z.object({ credential: z.string().regex(/^[A-Za-z0-9_-]{43}$/) }).strict();
 type RouteContext = { params: Promise<{ sessionId: string }> };
-
-function cookieName(sessionId: string) {
-  return `sh_display_${sessionId}`;
-}
+const credentialCookie = (sessionId: string) => `sh_display_${sessionId}`;
+const cursorCookie = (sessionId: string) => `sh_display_since_${sessionId}`;
+const cookiePath = (sessionId: string) => `/api/realtime/display/${sessionId}`;
 
 function json(body: unknown, status = 200) {
-  return NextResponse.json(body, {
-    status,
-    headers: { "Cache-Control": "private, no-store", Vary: "Cookie" },
-  });
+  return NextResponse.json(body, { status, headers: { "Cache-Control": "private, no-store", Vary: "Cookie" } });
 }
 
-function sessionIdIsValid(value: string) {
+function validSessionId(value: string) {
   return z.string().uuid().safeParse(value).success;
 }
 
-/**
- * Exchange the one-time display bearer for an HttpOnly, path-scoped cookie.
- * The raw bearer is never returned in the response or placed in a URL.
- */
+function cookieOptions(sessionId: string) {
+  return {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "strict" as const,
+    path: cookiePath(sessionId),
+  };
+}
+
+/** Exchange a one-time display bearer for path-scoped HttpOnly cookies. */
 export async function POST(request: Request, context: RouteContext) {
-  if (!isSameOriginRequest(request)) return NextResponse.json({ error: { code: "FORBIDDEN", message: "Cross-origin requests are not allowed." } }, { status: 403 });
+  if (!isSameOriginRequest(request)) return json({ error: { code: "FORBIDDEN", message: "Cross-origin requests are not allowed." } }, 403);
   const { sessionId } = await context.params;
-  if (!sessionIdIsValid(sessionId)) return json({ error: { code: "VALIDATION_ERROR", message: "Invalid session identifier." } }, 400);
+  if (!validSessionId(sessionId)) return json({ error: { code: "VALIDATION_ERROR", message: "Invalid session identifier." } }, 400);
 
   let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    return json({ error: { code: "VALIDATION_ERROR", message: "A valid JSON body is required." } }, 400);
-  }
-
+  try { body = await request.json(); }
+  catch { return json({ error: { code: "VALIDATION_ERROR", message: "A valid JSON body is required." } }, 400); }
   const parsed = credentialSchema.safeParse(body);
-  if (!parsed.success) {
-    return json({ error: { code: "VALIDATION_ERROR", message: "A valid display credential is required." } }, 400);
-  }
+  if (!parsed.success) return json({ error: { code: "VALIDATION_ERROR", message: "A valid display credential is required." } }, 400);
 
   try {
-    const sealedQuery = await sealDisplayHouseQuery(sessionId, parsed.data.credential);
+    const connectedSince = new Date();
+    const sealedQueries = await sealDisplayHouseQueries(sessionId, parsed.data.credential, connectedSince);
+    const realtimeUrl = getRealtimeBrowserUrl();
     const jar = await cookies();
-    jar.set(cookieName(sessionId), parsed.data.credential, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "strict",
-      path: `/api/realtime/display/${sessionId}`,
-    });
-
-    return json({ sealedQuery, realtimeUrl: getRealtimeBrowserUrl() });
+    jar.set(credentialCookie(sessionId), parsed.data.credential, cookieOptions(sessionId));
+    jar.set(cursorCookie(sessionId), connectedSince.toISOString(), cookieOptions(sessionId));
+    return json({ ...sealedQueries, realtimeUrl });
   } catch (error) {
     const response = toErrorResponse(error);
     return json(response.body, response.status);
   }
 }
 
-/** Renew a short-lived sealed query using the HttpOnly credential cookie. */
+/** Renew both capabilities without changing the original event cursor. */
 export async function GET(_request: Request, context: RouteContext) {
   const { sessionId } = await context.params;
-  if (!sessionIdIsValid(sessionId)) return json({ error: { code: "VALIDATION_ERROR", message: "Invalid session identifier." } }, 400);
+  if (!validSessionId(sessionId)) return json({ error: { code: "VALIDATION_ERROR", message: "Invalid session identifier." } }, 400);
 
   try {
     const jar = await cookies();
-    const credential = jar.get(cookieName(sessionId))?.value;
-    if (!credential) {
+    const credential = jar.get(credentialCookie(sessionId))?.value;
+    const cursor = jar.get(cursorCookie(sessionId))?.value;
+    const connectedSince = cursor ? new Date(cursor) : null;
+    if (!credential || !connectedSince || !Number.isFinite(connectedSince.getTime())) {
       return json({ error: { code: "UNAUTHENTICATED", message: "Display session is not connected." } }, 401);
     }
 
-    const sealedQuery = await sealDisplayHouseQuery(sessionId, credential);
-    return json({ sealedQuery, realtimeUrl: getRealtimeBrowserUrl() });
+    const sealedQueries = await sealDisplayHouseQueries(sessionId, credential, connectedSince);
+    return json({ ...sealedQueries, realtimeUrl: getRealtimeBrowserUrl() });
   } catch (error) {
     const response = toErrorResponse(error);
     return json(response.body, response.status);
   }
 }
 
-/** Remove the browser's display credential; server-side revocation remains owner-controlled. */
+/** Clear the local display credential and event cursor. Owner revocation is separate. */
 export async function DELETE(_request: Request, context: RouteContext) {
   const { sessionId } = await context.params;
-  if (!sessionIdIsValid(sessionId)) return json({ error: { code: "VALIDATION_ERROR", message: "Invalid session identifier." } }, 400);
+  if (!validSessionId(sessionId)) return json({ error: { code: "VALIDATION_ERROR", message: "Invalid session identifier." } }, 400);
 
   const jar = await cookies();
-  jar.set(cookieName(sessionId), "", {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "strict",
-    path: `/api/realtime/display/${sessionId}`,
-    maxAge: 0,
-  });
+  jar.set(credentialCookie(sessionId), "", { ...cookieOptions(sessionId), maxAge: 0 });
+  jar.set(cursorCookie(sessionId), "", { ...cookieOptions(sessionId), maxAge: 0 });
   return json({ disconnected: true });
 }
