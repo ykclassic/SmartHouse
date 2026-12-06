@@ -52,9 +52,6 @@ export function DisplayRealtimePanel({ connection }: { connection: DisplayConnec
 
     const subscribe = (stateQuery: SealedLiveQuery, eventsQuery: SealedLiveQuery) => {
       if (disposed) return;
-      stateSubscription?.unsubscribe();
-      eventSubscription?.unsubscribe();
-
       stateSubscription = client.subscribe(stateQuery);
       stateSubscription.onChange((next) => {
         setSnapshot({
@@ -93,7 +90,11 @@ export function DisplayRealtimePanel({ connection }: { connection: DisplayConnec
           return;
         }
         const body = await response.json();
-        subscribe(body.stateQuery as SealedLiveQuery, body.eventsQuery as SealedLiveQuery);
+        if (!stateSubscription || !eventSubscription) return;
+        await Promise.all([
+          stateSubscription.renew(body.stateQuery as SealedLiveQuery),
+          eventSubscription.renew(body.eventsQuery as SealedLiveQuery),
+        ]);
       } catch {
         setSnapshot((current) => ({ ...current, status: "stale", error: "Unable to renew display authorization." }));
       } finally {
