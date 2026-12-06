@@ -40,6 +40,23 @@ export function SessionAccessManager({ sessionId }: { sessionId: string }) {
     }
   }
 
+  async function revokeIssued() {
+    if (!issued) return;
+    setPending(true);
+    setError("");
+    try {
+      const response = await fetch(`/api/owner/sessions/${sessionId}/credentials/${issued.id}`, { method: "DELETE" });
+      const body = await response.json();
+      if (!response.ok || !body.revoked) throw new Error(body?.error?.message ?? "Credential revocation failed.");
+      setIssued(null);
+      setCopied(false);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Credential revocation failed.");
+    } finally {
+      setPending(false);
+    }
+  }
+
   async function copyCredential() {
     if (!issued) return;
     try {
@@ -75,7 +92,10 @@ export function SessionAccessManager({ sessionId }: { sessionId: string }) {
           <p className="text-sm font-medium text-amber-300">Copy this credential now. It is shown only once.</p>
           <p className="break-all font-mono text-xs text-slate-200">{issued.token}</p>
           <p className="text-xs text-slate-500">Role: {issued.role} · Expires: {new Date(issued.expiresAt).toLocaleString()}</p>
-          <button onClick={() => void copyCredential()} className="rounded-lg border border-slate-700 px-3 py-2 text-sm">{copied ? "Copied" : "Copy credential"}</button>
+          <div className="flex flex-wrap gap-2">
+            <button onClick={() => void copyCredential()} className="rounded-lg border border-slate-700 px-3 py-2 text-sm">{copied ? "Copied" : "Copy credential"}</button>
+            <button disabled={pending} onClick={() => void revokeIssued()} className="rounded-lg border border-rose-900 px-3 py-2 text-sm text-rose-300 disabled:opacity-50">Revoke credential</button>
+          </div>
           <p className="text-xs text-slate-500">Enter this credential with the house session ID on the corresponding /remote or /display page.</p>
         </div>
       ) : null}
