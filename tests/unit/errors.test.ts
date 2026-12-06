@@ -1,0 +1,3 @@
+import {describe,expect,it} from "vitest";
+import {AppError,toErrorResponse} from "@/lib/errors";
+describe("structured application errors",()=>{it("preserves stable conflict details",()=>{const result=toErrorResponse(new AppError("STATE_VERSION_CONFLICT","House state has changed.",409,{expectedVersion:2,actualVersion:3}));expect(result.status).toBe(409);expect(result.body.error.code).toBe("STATE_VERSION_CONFLICT");expect(result.body.error.details).toEqual({expectedVersion:2,actualVersion:3});});it("does not expose unknown internal errors",()=>{const result=toErrorResponse(new Error("database password leaked"));expect(result.status).toBe(500);expect(JSON.stringify(result.body)).not.toContain("password");});});

@@ -1,0 +1,65 @@
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [main, feat/phase-2-application-scaffold]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: smarthouse
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres -d smarthouse"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/smarthouse
+      NEON_AUTH_BASE_URL: https://auth.invalid/smarthouse/auth
+      NEON_AUTH_COOKIE_SECRET: smarthouse-ci-only-neon-auth-secret-000000000000
+      CI: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.23.5
+      - name: Install dependencies from the committed lockfile
+        run: npm ci --ignore-scripts --no-audit --no-fund --strict-peer-deps
+      - name: Generate and compare Drizzle migration evidence
+        run: |
+          DRIZZLE_OUT=/tmp/drizzle-generated npm run db:generate
+          generated_sql="$(find /tmp/drizzle-generated -maxdepth 1 -name '*.sql' -print -quit)"
+          test -n "$generated_sql"
+          node -e 'const fs=require("node:fs"); const a=fs.readFileSync(process.argv[1],"utf8").trimEnd(); const b=fs.readFileSync(process.argv[2],"utf8").trimEnd(); if (a!==b) { console.error("Generated SQL differs from the committed migration."); process.exit(1); }' "$generated_sql" drizzle/0000_easy_wolverine.sql
+          node -e 'const fs=require("node:fs"); const a=JSON.parse(fs.readFileSync("/tmp/drizzle-generated/meta/0000_snapshot.json","utf8")); const b=JSON.parse(fs.readFileSync("drizzle/meta/0000_snapshot.json","utf8")); delete a.id; delete a.prevId; delete b.id; delete b.prevId; if (JSON.stringify(a)!==JSON.stringify(b)) { console.error("Generated Drizzle snapshot differs from the committed snapshot."); process.exit(1); }'
+      - name: Apply reviewed SQL migration to ephemeral PostgreSQL
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f drizzle/0000_easy_wolverine.sql
+      - name: Verify migration metadata and database constraints
+        run: |
+          npm run db:check
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/integration/schema-smoke.sql
+      - name: Backend unit and PostgreSQL integration tests
+        run: npm test
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Lint
+        run: npm run lint
+      - name: Production build
+        run: npm run build
+      - name: Upload lockfile and generated migration evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: phase-2-verified-evidence
+          path: |
+            package-lock.json
+            /tmp/drizzle-generated/**
+          if-no-files-found: ignore
+          retention-days: 14

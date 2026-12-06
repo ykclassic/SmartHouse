@@ -1,0 +1,2 @@
+import {expect,test} from "@playwright/test";
+test("launcher exposes display and remote entry points",async({page})=>{await page.goto("/");await expect(page.getByRole("heading",{name:/connected home/i})).toBeVisible();await expect(page.getByRole("link",{name:/3d display/i})).toHaveAttribute("href","/display");await expect(page.getByRole("link",{name:/remote controller/i})).toHaveAttribute("href","/remote");});
