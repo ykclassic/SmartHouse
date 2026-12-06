@@ -1,1 +1,77 @@
-export default function DisplayPage(){return <main className="min-h-screen bg-slate-950 p-6 text-slate-100"><h1 className="font-semibold">SmartHouse · Display</h1><p className="mt-4 text-amber-300">Session not connected</p><section className="mt-8 flex min-h-[65vh] items-center justify-center rounded-xl border border-slate-800 bg-slate-900 text-slate-400">3D scene awaits an authorized display session.</section></main>}
+"use client";
+
+import { FormEvent, useState } from "react";
+import { DisplayRealtimePanel } from "@/components/display/display-realtime-panel";
+import type { SealedLiveQuery } from "@neon/realtime/client";
+
+type DisplayConnection = {
+  sessionId: string;
+  sealedQuery: SealedLiveQuery;
+  realtimeUrl: string;
+};
+
+export default function DisplayPage() {
+  const [sessionId, setSessionId] = useState("");
+  const [credential, setCredential] = useState("");
+  const [connection, setConnection] = useState<DisplayConnection | null>(null);
+  const [error, setError] = useState("");
+  const [pending, setPending] = useState(false);
+
+  async function connect(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError("");
+    setPending(true);
+    try {
+      const response = await fetch(`/api/realtime/display/${sessionId.trim()}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ credential: credential.trim() }),
+        cache: "no-store",
+      });
+      const body = await response.json();
+      if (!response.ok) throw new Error(body?.error?.message ?? "Unable to authorize this display.");
+      setConnection({ sessionId: sessionId.trim(), sealedQuery: body.sealedQuery, realtimeUrl: body.realtimeUrl });
+      setCredential("");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to authorize this display.");
+    } finally {
+      setPending(false);
+    }
+  }
+
+  async function disconnect() {
+    if (!connection) return;
+    await fetch(`/api/realtime/display/${connection.sessionId}`, { method: "DELETE" });
+    setConnection(null);
+  }
+
+  return (
+    <main className="min-h-screen bg-slate-950 p-6 text-slate-100">
+      <h1 className="font-semibold">SmartHouse · Display</h1>
+      <p className="mt-4 text-amber-300">{connection ? "Session connected" : "Session not connected"}</p>
+      {!connection ? (
+        <form onSubmit={connect} className="mt-8 max-w-xl space-y-4 rounded-xl border border-slate-800 bg-slate-900 p-5">
+          <h2 className="font-semibold">Connect an authorized display</h2>
+          <label className="block text-sm text-slate-300">
+            House session ID
+            <input required value={sessionId} onChange={(event) => setSessionId(event.target.value)} className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-950 p-3 font-mono text-sm" autoComplete="off" />
+          </label>
+          <label className="block text-sm text-slate-300">
+            Display credential
+            <input required value={credential} onChange={(event) => setCredential(event.target.value)} className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-950 p-3 font-mono text-sm" autoComplete="off" type="password" />
+          </label>
+          {error ? <p role="alert" className="text-sm text-rose-300">{error}</p> : null}
+          <button disabled={pending} className="rounded-lg bg-cyan-500 px-4 py-2 font-medium text-slate-950 disabled:opacity-50">
+            {pending ? "Connecting…" : "Connect display"}
+          </button>
+          <p className="text-xs text-slate-500">The credential is exchanged for an HttpOnly session cookie and is not saved in browser storage.</p>
+        </form>
+      ) : (
+        <div className="mt-6">
+          <button onClick={() => void disconnect()} className="rounded-lg border border-slate-700 px-4 py-2 text-sm">Disconnect display</button>
+          <DisplayRealtimePanel connection={connection} />
+        </div>
+      )}
+    </main>
+  );
+}
