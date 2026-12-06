@@ -1,0 +1,107 @@
+# Phase 3 — Realtime infrastructure and authorized sessions
+
+## Scope
+
+Phase 3 implements the authorization and synchronization boundary between an owner, controller clients, and read-only display clients. It does not implement the procedural 3D scene or the complete Phase 5 remote-controller experience.
+
+The work is isolated on `feat/phase-3-realtime-sessions`. Production Realtime remains disabled and the production database has not been changed.
+
+## Neon Realtime compatibility findings
+
+The repository already pins these packages in its lockfile:
+
+- `@neon/realtime`
+- `@neon/realtime-drizzle`
+- `@neon/realtime-react`
+
+The implementation uses the documented server-only `createRealtime()` API with `drizzleAdapter()`, and the browser `createRealtimeClient()` API with `drizzleParsers`.
+
+Neon documentation confirms:
+- Live queries must be deterministic and read-only.
+- Tables need stable replica identity; the current application tables have primary keys.
+- Realtime does not support PostgreSQL RLS yet. Authorization must therefore happen in trusted server code and the sealed query itself must include the exact session filter.
+- Sealed queries are short-lived (currently 60 seconds); the display client requests a replacement every 45 seconds and re-subscribes.
+- Realtime is available in `aws-eu-central-1`, the project's region.
+- Realtime enablement turns on logical replication and restarts every compute in the Neon project, dropping active connections.
+
+Compatibility item requiring a live spike: the Neon Realtime Quickstart currently says to use PostgreSQL 18, while Neon’s PostgreSQL version support page lists versions 14–18 as supported and only explicitly excludes PostgreSQL 19 from Realtime. The development project currently runs PostgreSQL 16. Do not assume compatibility until enabling and running the SDK spike on the isolated development branch.
+
+References:
+- https://neon.com/docs/realtime/quickstart
+- https://neon.com/docs/realtime/overview
+- https://neon.com/docs/realtime/guides/queries
+- https://neon.com/docs/realtime/guides/subscribing
+- https://neon.com/docs/realtime/sdks/typescript/backend
+- https://neon.com/docs/realtime/sdks/typescript/client
+- https://neon.com/docs/realtime/sdks/typescript/drizzle
+- https://neon.com/docs/postgresql/postgres-version-support
+
+## Implemented on this branch
+
+### Server-side Realtime capability issuer
+
+- `src/lib/realtime/config.ts` validates the database URL, database name, branch-scoped Realtime secret, and Realtime endpoint URL.
+- `src/services/realtime.server.ts` lazily creates a server-only Realtime capability issuer with the Drizzle adapter. The signing secret is never imported by browser code.
+- `src/services/display-query.server.ts` resolves the display bearer against the database, verifies its session and role, and seals a deterministic read-only query filtered by the requested session ID.
+- The live query selects only house state. It does not expose owner identity, member records, credential hashes, or event records.
+
+### Credential issuance and exchange
+
+- `src/services/session-access.service.ts` creates a controller/display member and its independent 256-bit bearer credential in one database transaction.
+- The owner API requires a recent owner-authentication context, owner membership, and a strict Zod payload.
+- Only the SHA-256 digest is stored. The raw credential is returned once.
+- Controller and display credentials are separate roles; a display credential cannot pass controller authorization.
+- The exchange endpoints validate the credential, bind it to the requested session, and place it in a path-scoped HttpOnly, SameSite=Strict cookie. Raw credentials are not placed in URLs or browser persistent storage.
+- Mutating API endpoints enforce exact same-origin checks in addition to cookie and role authorization.
+- Credential expiry and revocation are rechecked against PostgreSQL for every request, so revocation takes effect without waiting for a cookie expiry.
+
+### Controller API
+
+- `POST /api/session/:sessionId/controller` exchanges a controller bearer for an HttpOnly cookie.
+- `GET /api/session/:sessionId/state` reads the current persisted state.
+- `PATCH /api/session/:sessionId/state` applies Zod-validated, expected-version mutations.
+- `POST /api/session/:sessionId/presets` applies atomic presets with expected-version checks.
+- `POST /api/session/:sessionId/doorbell` persists an idempotent doorbell event.
+- `DELETE /api/session/:sessionId/controller` clears the browser's controller cookie.
+
+Every controller operation verifies the credential is active, belongs to the requested session, and has both `controller` role and `controller` credential type.
+
+### Display API and client
+
+- `POST /api/realtime/display/:sessionId` exchanges a display bearer for an HttpOnly cookie and returns a short-lived sealed query.
+- `GET /api/realtime/display/:sessionId` renews the sealed query after revalidating the database credential.
+- `DELETE /api/realtime/display/:sessionId` clears the browser's display cookie.
+- `DisplayRealtimePanel` subscribes with the documented browser SDK, renders connection state and the current persisted snapshot, renews before the 60-second capability expiry, and unsubscribes on unmount.
+- The display route remains a state/connection diagnostic. It is not the Phase 4 3D house renderer.
+
+### Owner UI
+
+The owner page now exposes a session access manager to issue a controller or display credential with an expiry between 1 and 720 hours. It warns that the raw credential is shown once and must be copied into the corresponding client page.
+
+## Environment variables
+
+The following must be added to the **development Preview environment only after the development branch's Realtime feature is enabled and the endpoint and secret are retrieved**:
+
+- `NEON_REALTIME_URL`
+- `NEON_REALTIME_SECRET`
+
+Neither variable is prefixed with `NEXT_PUBLIC_`. The secret must never enter a browser bundle.
+
+## Required verification before Phase 3 acceptance
+
+1. TypeScript typecheck, lint, unit tests, PostgreSQL integration tests, production build, and Playwright.
+2. Run the live Neon SDK spike against the isolated development branch:
+   - create a sealed display query only after validating a display credential;
+   - reject controller credentials, revoked credentials, expired credentials, and credentials for another session;
+   - verify the browser receives only the authorized session's rows;
+   - mutate state from an authorized controller and observe it on the display;
+   - prove a display credential cannot call state mutation, preset, or doorbell endpoints;
+   - test multiple displays, reconnect, query renewal, duplicate event delivery, and out-of-order state versions.
+3. Verify that a revoked credential stops both future API access and future query renewal.
+4. Record live test evidence and the exact Neon SDK/package versions.
+
+## Infrastructure change requiring explicit target authorization
+
+Neon documents that enabling Realtime restarts all computes in the project, not only the selected branch. Both the development and production projects currently report Realtime disabled. The live spike must use the dedicated development project only; production must remain disabled. The development project is PostgreSQL 16, and the current Neon Quickstart's PostgreSQL 18 prerequisite must be reconciled by the live compatibility spike before any production decision.
+
+No Realtime feature was enabled by this code change.
