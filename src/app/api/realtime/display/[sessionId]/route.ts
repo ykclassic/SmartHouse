@@ -32,6 +32,7 @@ function sessionIdIsValid(value: string) {
  * The raw bearer is never returned in the response or placed in a URL.
  */
 export async function POST(request: Request, context: RouteContext) {
+  if (!isSameOriginRequest(request)) return NextResponse.json({ error: { code: "FORBIDDEN", message: "Cross-origin requests are not allowed." } }, { status: 403 });
   const { sessionId } = await context.params;
   if (!sessionIdIsValid(sessionId)) return json({ error: { code: "VALIDATION_ERROR", message: "Invalid session identifier." } }, 400);
 
