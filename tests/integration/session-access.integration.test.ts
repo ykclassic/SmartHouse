@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { randomUUID, createHash } from "node:crypto";
-import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { pool, db } from "../helpers/test-db";
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { pool } from "../helpers/test-db";
 
 const { getRecentOwnerAuthorizationContext } = vi.hoisted(() => ({
   getRecentOwnerAuthorizationContext: vi.fn(),
@@ -34,6 +34,10 @@ integration("session access credential lifecycle", () => {
     sessionId = session.sessionId;
   });
 
+  afterEach(async () => {
+    if (sessionId) await pool.query("DELETE FROM house_sessions WHERE session_id = $1", [sessionId]);
+  });
+
   afterAll(async () => {
     await pool.end();
   });
@@ -47,13 +51,12 @@ integration("session access credential lifecycle", () => {
 
     expect(issued.role).toBe(role);
     expect(issued.token).toMatch(/^[A-Za-z0-9_-]{43}$/);
-    const [stored] = await db.execute(
-      // The token must never be stored in plaintext.
-      (await import("drizzle-orm")).sql`SELECT credential_hash FROM session_credentials WHERE id = ${issued.id}`,
-    ) as unknown as [{ credential_hash: string }];
-
-    expect(stored.credential_hash).toBe(createHash("sha256").update(issued.token).digest("hex"));
-    expect(stored.credential_hash).not.toBe(issued.token);
+    const stored = await pool.query(
+      "SELECT credential_hash FROM session_credentials WHERE id = $1",
+      [issued.id],
+    );
+    expect(stored.rows[0].credential_hash).toBe(createHash("sha256").update(issued.token).digest("hex"));
+    expect(stored.rows[0].credential_hash).not.toBe(issued.token);
     await expect(resolveSessionCredential(issued.token)).resolves.toMatchObject({
       sessionId,
       memberId: issued.memberId,
