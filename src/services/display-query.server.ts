@@ -1,6 +1,6 @@
 import "server-only";
 
-import { asc, eq, gte } from "drizzle-orm";
+import { and, asc, eq, gte } from "drizzle-orm";
 import { db } from "@/db";
 import { houseEvents, houseSessions } from "@/db/schema";
 import { AppError } from "@/lib/errors";
@@ -63,12 +63,12 @@ export async function sealDisplayHouseQueries(
       created_at: houseEvents.createdAt,
     })
     .from(houseEvents)
-    .where(
+     .where(and(
       // Session filtering is mandatory because Neon Realtime does not enforce
       // PostgreSQL RLS on live queries.
       eq(houseEvents.sessionId, sessionId),
-    )
-    .where(gte(houseEvents.createdAt, connectedSince))
+      gte(houseEvents.createdAt, connectedSince),
+    ))
     .orderBy(asc(houseEvents.createdAt), asc(houseEvents.id))
     .limit(1000);
 
