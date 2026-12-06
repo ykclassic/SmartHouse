@@ -14,6 +14,7 @@ function response(body: unknown, status = 200) {
 }
 
 export async function POST(request: Request, context: RouteContext) {
+  if (!isSameOriginRequest(request)) return NextResponse.json({ error: { code: "FORBIDDEN", message: "Cross-origin requests are not allowed." } }, { status: 403 });
   const { sessionId } = await context.params;
   if (!z.string().uuid().safeParse(sessionId).success) return response({ error: { code: "VALIDATION_ERROR", message: "Invalid session identifier." } }, 400);
   let body: unknown;
