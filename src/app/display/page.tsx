@@ -6,7 +6,8 @@ import type { SealedLiveQuery } from "@neon/realtime/client";
 
 type DisplayConnection = {
   sessionId: string;
-  sealedQuery: SealedLiveQuery;
+  stateQuery: SealedLiveQuery;
+  eventsQuery: SealedLiveQuery;
   realtimeUrl: string;
 };
 
@@ -30,7 +31,7 @@ export default function DisplayPage() {
       });
       const body = await response.json();
       if (!response.ok) throw new Error(body?.error?.message ?? "Unable to authorize this display.");
-      setConnection({ sessionId: sessionId.trim(), sealedQuery: body.sealedQuery, realtimeUrl: body.realtimeUrl });
+      setConnection({ sessionId: sessionId.trim(), stateQuery: body.stateQuery, eventsQuery: body.eventsQuery, realtimeUrl: body.realtimeUrl });
       setCredential("");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to authorize this display.");
