@@ -1,25 +1,55 @@
 import { cookies } from "next/headers";
-import { isSameOriginRequest } from "@/lib/http/origin";
+import { and, eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { db } from "@/db";
+import { houseSessions } from "@/db/schema";
 import { toErrorResponse } from "@/lib/errors";
+import { isSameOriginRequest } from "@/lib/http/origin";
 import { mutationSchema } from "@/lib/validation/house-state";
 import { resolveSessionCredential } from "@/services/credential.service";
 import { updateHouseState } from "@/services/house-state.service";
 
 type RouteContext = { params: Promise<{ sessionId: string }> };
 
-export async function PATCH(request: Request, context: RouteContext) {
-  if (!isSameOriginRequest(request)) return NextResponse.json({ error: { code: "FORBIDDEN", message: "Cross-origin requests are not allowed." } }, { status: 403 });
+async function getAuthorizedController(sessionId: string) {
+  const jar = await cookies();
+  const credential = jar.get(`sh_controller_${sessionId}`)?.value;
+  const principal = credential ? await resolveSessionCredential(credential) : null;
+  if (!principal || principal.sessionId !== sessionId || principal.role !== "controller" || principal.credentialType !== "controller") {
+    return null;
+  }
+  return principal;
+}
+
+export async function GET(_request: Request, context: RouteContext) {
   const { sessionId } = await context.params;
   if (!z.string().uuid().safeParse(sessionId).success) {
     return NextResponse.json({ error: { code: "VALIDATION_ERROR", message: "Invalid session identifier." } }, { status: 400 });
   }
 
-  const jar = await cookies();
-  const credential = jar.get(`sh_controller_${sessionId}`)?.value;
-  const principal = credential ? await resolveSessionCredential(credential) : null;
-  if (!principal || principal.sessionId !== sessionId || principal.role !== "controller" || principal.credentialType !== "controller") {
+  if (!await getAuthorizedController(sessionId)) {
+    return NextResponse.json({ error: { code: "UNAUTHENTICATED", message: "An authorized controller session is required." } }, { status: 401 });
+  }
+
+  const [state] = await db.select().from(houseSessions)
+    .where(eq(houseSessions.sessionId, sessionId)).limit(1);
+  if (!state) return NextResponse.json({ error: { code: "NOT_FOUND", message: "House session not found." } }, { status: 404 });
+
+  return NextResponse.json({ state }, { headers: { "Cache-Control": "private, no-store", Vary: "Cookie" } });
+}
+
+export async function PATCH(request: Request, context: RouteContext) {
+  if (!isSameOriginRequest(request)) {
+    return NextResponse.json({ error: { code: "FORBIDDEN", message: "Cross-origin requests are not allowed." } }, { status: 403 });
+  }
+
+  const { sessionId } = await context.params;
+  if (!z.string().uuid().safeParse(sessionId).success) {
+    return NextResponse.json({ error: { code: "VALIDATION_ERROR", message: "Invalid session identifier." } }, { status: 400 });
+  }
+
+  if (!await getAuthorizedController(sessionId)) {
     return NextResponse.json({ error: { code: "UNAUTHENTICATED", message: "An authorized controller session is required." } }, { status: 401 });
   }
 
