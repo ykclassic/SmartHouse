@@ -10,6 +10,7 @@ import { updateHouseState } from "@/services/house-state.service";
 type RouteContext = { params: Promise<{ sessionId: string }> };
 
 export async function PATCH(request: Request, context: RouteContext) {
+  if (!isSameOriginRequest(request)) return NextResponse.json({ error: { code: "FORBIDDEN", message: "Cross-origin requests are not allowed." } }, { status: 403 });
   const { sessionId } = await context.params;
   if (!z.string().uuid().safeParse(sessionId).success) {
     return NextResponse.json({ error: { code: "VALIDATION_ERROR", message: "Invalid session identifier." } }, { status: 400 });
