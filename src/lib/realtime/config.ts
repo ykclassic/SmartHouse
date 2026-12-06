@@ -36,7 +36,7 @@ export function readNeonRealtimeConfig(
     throw new Error("NEON_REALTIME_URL must not contain credentials or a fragment.");
   }
 
-  const database = decodeURIComponent(databaseConnection.pathname.replace(/^\\//, ""));
+  const database = decodeURIComponent(databaseConnection.pathname.slice(1));
   if (!database || database.includes("/")) {
     throw new Error("DATABASE_URL must identify exactly one database.");
   }
