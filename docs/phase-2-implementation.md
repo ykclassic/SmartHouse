@@ -82,7 +82,7 @@ A dedicated Neon development project has been provisioned with a PostgreSQL 16 d
 
 The latest Preview deployment attempt was rejected because the Vercel Hobby team's daily deployment quota was exhausted. No deployment of the current owner-setup commits has succeeded yet; retry after the quota window resets.
 
-No Production database, Production environment variables, or Production deployment have been created or modified. The Vercel Hobby plan does not provide every policy control required to guarantee that future Git-triggered Production deployments are disabled. This remains a deployment governance risk.
+Post-Phase-2 infrastructure update (2026-12-06): a dedicated Neon Production project and a separate Vercel Production project were subsequently provisioned and configured. The application migration was applied to the production database and the four application tables were verified using the least-privilege application role. The Production deployment is live. However, the health endpoint still reports database connectivity as not checked and authentication as configured but not verified; full application-level production database and authentication acceptance remains outstanding. This later provisioning did not change the Development/Preview database or Neon Auth configuration. The Vercel Hobby plan still does not provide every policy control required to guarantee that Git-triggered Production deployments are disabled.
 
 ## Remaining product work
 
