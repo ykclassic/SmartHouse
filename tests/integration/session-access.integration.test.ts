@@ -1,0 +1,90 @@
+// @vitest-environment node
+import { randomUUID, createHash } from "node:crypto";
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { pool, db } from "../helpers/test-db";
+
+const { getRecentOwnerAuthorizationContext } = vi.hoisted(() => ({
+  getRecentOwnerAuthorizationContext: vi.fn(),
+}));
+
+vi.mock("@/db", async () => {
+  const { db } = await import("../helpers/test-db");
+  return { db };
+});
+vi.mock("@/lib/auth/owner-auth.service", () => ({ getRecentOwnerAuthorizationContext }));
+
+import type { AuthenticatedPrincipal } from "@/lib/auth/principal";
+import { createHouseSession } from "@/services/session.service";
+import { resolveSessionCredential } from "@/services/credential.service";
+import { createSessionAccessCredential } from "@/services/session-access.service";
+
+const integration = process.env.DATABASE_URL ? describe : describe.skip;
+
+integration("session access credential lifecycle", () => {
+  let owner: AuthenticatedPrincipal;
+  let sessionId: string;
+
+  beforeEach(async () => {
+    owner = { issuer: "https://identity.example.test", subject: `owner-${randomUUID()}` };
+    getRecentOwnerAuthorizationContext.mockResolvedValue({
+      principal: owner,
+      authenticatedAt: new Date(),
+    });
+    const session = await createHouseSession(owner);
+    sessionId = session.sessionId;
+  });
+
+  afterAll(async () => {
+    await pool.end();
+  });
+
+  it.each(["controller", "display"] as const)("creates a hashed, session-scoped %s credential", async (role) => {
+    const issued = await createSessionAccessCredential(
+      sessionId,
+      role,
+      new Date(Date.now() + 60 * 60 * 1000),
+    );
+
+    expect(issued.role).toBe(role);
+    expect(issued.token).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    const [stored] = await db.execute(
+      // The token must never be stored in plaintext.
+      (await import("drizzle-orm")).sql`SELECT credential_hash FROM session_credentials WHERE id = ${issued.id}`,
+    ) as unknown as [{ credential_hash: string }];
+
+    expect(stored.credential_hash).toBe(createHash("sha256").update(issued.token).digest("hex"));
+    expect(stored.credential_hash).not.toBe(issued.token);
+    await expect(resolveSessionCredential(issued.token)).resolves.toMatchObject({
+      sessionId,
+      memberId: issued.memberId,
+      role,
+      credentialType: role,
+    });
+  });
+
+  it("requires a recently authenticated owner", async () => {
+    getRecentOwnerAuthorizationContext.mockResolvedValue({
+      principal: owner,
+      authenticatedAt: new Date(Date.now() - 6 * 60 * 1000),
+    });
+
+    await expect(createSessionAccessCredential(
+      sessionId,
+      "display",
+      new Date(Date.now() + 60 * 60 * 1000),
+    )).rejects.toMatchObject({ code: "REAUTHENTICATION_REQUIRED", status: 401 });
+  });
+
+  it("rejects a non-owner principal", async () => {
+    getRecentOwnerAuthorizationContext.mockResolvedValue({
+      principal: { issuer: owner.issuer, subject: "not-the-owner" },
+      authenticatedAt: new Date(),
+    });
+
+    await expect(createSessionAccessCredential(
+      sessionId,
+      "controller",
+      new Date(Date.now() + 60 * 60 * 1000),
+    )).rejects.toMatchObject({ code: "NOT_FOUND", status: 404 });
+  });
+});
