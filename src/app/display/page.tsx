@@ -20,11 +20,7 @@ type DisplayConnection = {
 };
 
 export default function DisplayPage() {
-  const [sessionId, setSessionId] = useState(() =>
-    typeof window === "undefined"
-      ? ""
-      : new URLSearchParams(window.location.search).get("session") ?? "",
-  );
+  const [sessionId, setSessionId] = useState("");
   const [credential, setCredential] = useState("");
   const [connection, setConnection] = useState<DisplayConnection | null>(null);
   const [error, setError] = useState("");
@@ -39,7 +35,10 @@ export default function DisplayPage() {
       cache: "no-store",
     })
       .then(async (response) => {
-        if (!response.ok) return;
+        if (!response.ok) {
+          if (active) setSessionId(requestedSession);
+          return;
+        }
         const body = await response.json();
         if (!active) return;
         setConnection({
@@ -49,7 +48,9 @@ export default function DisplayPage() {
           realtimeUrl: body.realtimeUrl as string,
         });
       })
-      .catch(() => undefined);
+      .catch(() => {
+        if (active) setSessionId(requestedSession);
+      });
 
     return () => {
       active = false;
