@@ -27,8 +27,30 @@ export default function DisplayPage() {
   const [pending, setPending] = useState(false);
 
   useEffect(() => {
+    let active = true;
     const requestedSession = new URLSearchParams(window.location.search).get("session");
-    if (requestedSession) setSessionId(requestedSession);
+    if (!requestedSession) return;
+
+    setSessionId(requestedSession);
+    void fetch("/api/realtime/display/" + encodeURIComponent(requestedSession), {
+      cache: "no-store",
+    })
+      .then(async (response) => {
+        if (!response.ok) return;
+        const body = await response.json();
+        if (!active) return;
+        setConnection({
+          sessionId: requestedSession,
+          stateQuery: body.stateQuery as SealedLiveQuery<HouseStateRow>,
+          eventsQuery: body.eventsQuery as SealedLiveQuery<HouseEventRow>,
+          realtimeUrl: body.realtimeUrl as string,
+        });
+      })
+      .catch(() => undefined);
+
+    return () => {
+      active = false;
+    };
   }, []);
 
   async function connect(event: FormEvent<HTMLFormElement>) {
