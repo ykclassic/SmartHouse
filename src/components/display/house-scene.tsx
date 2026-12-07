@@ -359,9 +359,10 @@ function AnimatedDevices({
         <mesh>
           <sphereGeometry args={[0.13, 16, 12]} />
           <meshStandardMaterial
-            color={state.porch_light_on || porchFlash.current > 0 ? "#ffd17a" : "#647184"}
+            ref={porchMaterial}
+            color={state.porch_light_on ? "#ffd17a" : "#647184"}
             emissive="#ffd17a"
-            emissiveIntensity={state.porch_light_on ? 1.5 : porchFlash.current}
+            emissiveIntensity={0}
           />
         </mesh>
       </group>
