@@ -2,7 +2,7 @@
 
 A browser-based simulated smart house with a procedural 3D dollhouse display and a separate mobile remote controller.
 
-> **Status:** The authorized session and realtime foundation, first playable 3D house scene, and mobile control dashboard are being implemented and verified. Neon Realtime remains disabled until the isolated development-branch compatibility check is authorized and completed. This is not yet a production release.
+> **Status:** The authorized session foundation, playable 3D house scene, and mobile remote are implemented on the development branch. Neon Realtime is enabled on the isolated PostgreSQL 18 development project and configured for the feature-branch Preview only. Live cross-device acceptance and a fresh Vercel deployment of the latest commit are still pending. This is not a production release.
 
 ## Documentation
 
@@ -62,7 +62,7 @@ Never expose Neon Auth cookie secrets or database credentials to browser code.
 - Database branch: `development`, PostgreSQL 18, Frankfurt region. The separate production branch is PostgreSQL 16.
 - Initial application migration is applied; the four application tables have been verified.
 - Isolated Vercel Preview and Production projects are linked to this repository. Dedicated Neon development and production projects exist; their database and authentication environments are separate.
-- Neon Realtime is currently disabled in both environments. The 3D scene and remote UI are implemented on the development branch, but cross-device live updates cannot be accepted until Realtime is enabled and the compatibility, authorization, reconnect, and browser tests pass.
+- Neon Realtime is enabled only on the isolated PostgreSQL 18 development branch. The feature-branch Preview has branch-scoped `NEON_REALTIME_URL` and sensitive `NEON_REALTIME_SECRET` variables; permitted origins are restricted to the feature-branch Preview alias and the currently verified Preview deployment. The production project remains Realtime-disabled and unchanged. Live SDK, cross-device synchronization, reconnect, revocation, and browser acceptance are not yet complete.
 - Production application-level database connectivity and the full owner authentication lifecycle have not been accepted. Production schema, Realtime, environment, and deployment changes remain out of scope for this development delivery.
 - Vercel Hobby does not provide all controls needed to prevent Git-triggered Production deployments. Feature-branch deployments observed so far use Preview targets; verify the deployment target before any production release.
 
