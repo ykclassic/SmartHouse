@@ -6,6 +6,8 @@ import { Html, OrbitControls } from "@react-three/drei";
 import {
   Color,
   MathUtils,
+  type AmbientLight,
+  type DirectionalLight,
   type Group,
   type MeshStandardMaterial,
   type PointLight,
@@ -32,7 +34,6 @@ type RoomName = "Living room" | "Bedroom" | "Kitchen" | "Garage";
 const palette = {
   wall: "#e8e9e5",
   trim: "#9ba9b2",
-  wood: "#896044",
   floor: "#c9c5b9",
   glass: "#83c7e5",
 };
@@ -465,8 +466,8 @@ function HouseModel({
 
   const sceneColor = useRef<Color>(new Color(day ? "#a9d5f2" : "#080f25"));
   const groundMaterial = useRef<MeshStandardMaterial>(null);
-  const ambient = useRef<PointLight>(null);
-  const sun = useRef<PointLight>(null);
+  const ambient = useRef<AmbientLight>(null);
+  const sun = useRef<DirectionalLight>(null);
 
   useFrame((_, delta) => {
     sceneColor.current.lerp(targetSceneColor.current, 1 - Math.exp(-delta * 1.4));\n    scene.background = sceneColor.current;
@@ -486,7 +487,7 @@ function HouseModel({
       <color attach="background" args={[day ? "#a9d5f2" : "#080f25"]} />
       <ambientLight ref={ambient} intensity={day ? 0.95 : 0.24} />
       <directionalLight
-        ref={sun as never}
+        ref={sun}
         position={[7, 12, 6]}
         intensity={day ? 2 : 0.22}
         castShadow
