@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Canvas, useFrame } from "@react-three/fiber";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Html, OrbitControls } from "@react-three/drei";
 import {
   Color,
@@ -220,7 +220,7 @@ function GarageDoor({ open }: { open: boolean }) {
     const target = open ? 2.55 : 0;
     door.current.children.forEach((panel, index) => {
       const stagger = open ? index * 0.045 : (3 - index) * 0.045;
-      const panelTarget = target + (open ? -stagger : stagger);
+      const panelTarget = index * 0.54 + (open ? target - stagger : 0);
       panel.position.y = MathUtils.damp(panel.position.y, panelTarget, 4.5, delta);
       panel.rotation.x = MathUtils.damp(
         panel.rotation.x,
