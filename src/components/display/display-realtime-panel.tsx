@@ -89,6 +89,7 @@ function materializeRows<Row>(buffer: RowBuffer<Row>): Row[] {
 export function DisplayRealtimePanel({ connection }: { connection: DisplayConnection }) {
   const [snapshot, setSnapshot] = useState<Snapshot>({ status: "connecting", data: [] });
   const [recentEvent, setRecentEvent] = useState<HouseEvent | null>(null);
+  const [doorbellEventId, setDoorbellEventId] = useState<string | null>(null);
   const [soundEnabled, setSoundEnabled] = useState(false);
   const audioContextRef = useRef<AudioContext | null>(null);
 
@@ -162,7 +163,10 @@ export function DisplayRealtimePanel({ connection }: { connection: DisplayConnec
     const rememberEvent = (event: HouseEvent, playSound: boolean) => {
       if (!event.id || seen.has(event.id)) return;
       seen.add(event.id);
-      if (playSound && event.event_type === "DOORBELL_PRESSED") playDoorbell();
+      if (event.event_type === "DOORBELL_PRESSED") {
+        setDoorbellEventId(event.id);
+        if (playSound) playDoorbell();
+      }
       if (seen.size > 1000) seen = new Set(Array.from(seen).slice(-500));
       try {
         sessionStorage.setItem(seenKey, JSON.stringify(Array.from(seen)));
@@ -287,43 +291,52 @@ export function DisplayRealtimePanel({ connection }: { connection: DisplayConnec
     : null;
 
   return (
-    <section className="mt-6 rounded-xl border border-slate-800 bg-slate-900 p-5">
-      <div className="flex items-center justify-between gap-3">
-        <div>
-          <h2 className="font-semibold">Your 3D SmartHouse</h2>
-          <span className={snapshot.status === "live" ? "text-emerald-400" : "text-amber-300"}>
-            {snapshot.status}
-          </span>
+    <section className="relative flex min-h-screen w-full flex-col overflow-hidden bg-[#0b1422] text-white">
+      <header className="absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-3 bg-gradient-to-b from-slate-950/90 to-transparent px-4 py-4 sm:px-7">
+        <div className="min-w-0">
+          <p className="text-[10px] font-semibold uppercase tracking-[0.28em] text-cyan-300">SmartHouse</p>
+          <h2 className="truncate text-lg font-semibold tracking-tight sm:text-xl">Your home, in real time</h2>
+          <p className="mt-0.5 text-xs text-slate-300">
+            <span className={snapshot.status === "live" ? "text-emerald-300" : "text-amber-300"}>● {snapshot.status}</span>
+            <span className="mx-2 text-slate-600">·</span>
+            Session {connection.sessionId.slice(0, 8)}
+          </p>
         </div>
         <button
           type="button"
           onClick={() => void enableSound()}
-          className="rounded-lg border border-slate-700 px-3 py-2 text-xs font-semibold text-cyan-200"
+          className="shrink-0 rounded-full border border-white/20 bg-slate-950/70 px-4 py-2 text-xs font-semibold text-cyan-100 backdrop-blur hover:bg-slate-800"
         >
-          {soundEnabled ? "Sound enabled" : "Enable sound"}
+          {soundEnabled ? "Sound on" : "Enable sound"}
         </button>
+      </header>
+
+      <div className="min-h-screen flex-1">
+        {snapshot.data[0] ? (
+          <HouseScene
+            state={snapshot.data[0] as HouseSceneState}
+            doorbellEventId={doorbellEventId}
+          />
+        ) : (
+          <div className="flex min-h-screen items-center justify-center bg-[#0b1422] px-6 text-center text-sm text-slate-400">
+            Waiting for the authorized house-state snapshot…
+          </div>
+        )}
       </div>
-      <p className="mt-2 text-sm text-slate-400">
-        Session-scoped house state and event subscriptions. Credentials remain in HttpOnly cookies.
-      </p>
-      {snapshot.error ? <p role="alert" className="mt-3 text-sm text-rose-300">{snapshot.error}</p> : null}
+
+      {snapshot.error ? (
+        <p role="alert" className="absolute bottom-16 left-4 right-4 z-30 mx-auto max-w-xl rounded-xl border border-rose-900/80 bg-slate-950/90 p-3 text-sm text-rose-200 shadow-xl">
+          {snapshot.error}
+        </p>
+      ) : null}
       {recentEvent && recentEventTime ? (
-        <p className="mt-3 rounded-lg border border-cyan-900 bg-slate-950 p-3 text-sm text-cyan-200" aria-live="polite">
+        <p className="pointer-events-none absolute bottom-4 left-1/2 z-20 -translate-x-1/2 rounded-full border border-cyan-800/70 bg-slate-950/85 px-4 py-2 text-xs text-cyan-100 shadow-xl" aria-live="polite">
           {recentEvent.event_type.replaceAll("_", " ")} · {recentEventTime}
         </p>
       ) : null}
-      {snapshot.data[0] ? (
-        <div className="mt-5">
-          <HouseScene state={snapshot.data[0] as HouseSceneState} />
-        </div>
-      ) : (
-        <div className="mt-5 flex min-h-64 items-center justify-center rounded-2xl border border-slate-800 bg-slate-950 text-sm text-slate-400">
-          Waiting for the first authorized house-state snapshot…
-        </div>
-      )}
-      <details className="mt-4 rounded-lg border border-slate-800 bg-slate-950 p-3">
-        <summary className="cursor-pointer text-xs font-medium text-slate-400">Technical state diagnostics</summary>
-        <pre className="mt-3 max-h-64 overflow-auto text-xs text-slate-300">
+      <details className="absolute bottom-4 right-4 z-20 max-w-[min(90vw,420px)] rounded-lg border border-white/15 bg-slate-950/80 p-3 text-slate-200 backdrop-blur">
+        <summary className="cursor-pointer text-[10px] font-semibold uppercase tracking-wider text-slate-300">Display diagnostics</summary>
+        <pre className="mt-3 max-h-48 overflow-auto text-[10px] text-slate-300">
           {snapshot.data.length ? JSON.stringify(snapshot.data, null, 2) : "No state received yet."}
         </pre>
       </details>
