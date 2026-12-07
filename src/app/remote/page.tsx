@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { FormEvent, useEffect, useState } from "react";
+import { createRealtimeClient, type RawLiveQueryUpdate, type SealedLiveQuery } from "@neon/realtime/client";
+import { drizzleParsers } from "@neon/realtime-drizzle/client";
 
 type HouseState = {
   sessionId: string;
@@ -114,6 +116,131 @@ export default function RemotePage() {
       active = false;
     };
   }, []);
+
+  const activeSessionId = state?.sessionId;
+
+  // Subscribe the controller to the same persisted state stream as the
+  // display. This keeps controls current when another device changes the house.
+  useEffect(() => {
+    if (!activeSessionId) return;
+
+    let disposed = false;
+    let clientClose: (() => void) | undefined;
+    let unsubscribe: (() => void) | undefined;
+    let renewQuery: ((query: SealedLiveQuery<Record<string, unknown>>) => Promise<void>) | undefined;
+    let renewing = false;
+    let retryTimer: ReturnType<typeof setInterval> | undefined;
+
+    const setLiveState = (row: Record<string, unknown>) => {
+      const next = normalizeState(row);
+      setState((current) =>
+        current && current.sessionId === next.sessionId && current.stateVersion > next.stateVersion
+          ? current
+          : next,
+      );
+      setBrightnessDraft(next.livingRoomBrightness);
+    };
+
+    const connectRealtime = async () => {
+      if (disposed || clientClose) return;
+      try {
+        const response = await fetch(
+          "/api/realtime/controller/" + encodeURIComponent(activeSessionId),
+          { cache: "no-store" },
+        );
+        const body = await response.json();
+        if (!response.ok) {
+          throw new Error(body?.error?.message ?? "Controller live authorization failed.");
+        }
+        if (disposed) return;
+
+        const client = createRealtimeClient({
+          url: body.realtimeUrl as string,
+          parsers: { ...drizzleParsers },
+        });
+        clientClose = () => client.close();
+        const subscription = client.subscribe<Record<string, unknown>>(
+          body.stateQuery as SealedLiveQuery<Record<string, unknown>>,
+          { materialize: false },
+        );
+        unsubscribe = () => subscription.unsubscribe();
+        renewQuery = async (query) => {
+          await subscription.renew(query);
+        };
+
+        subscription.onUpdate((update: RawLiveQueryUpdate<Record<string, unknown>>) => {
+          if (update.type === "rows") {
+            const row = update.rows[0]?.row;
+            if (row) setLiveState(row);
+            return;
+          }
+          for (const change of update.changes) {
+            if (change.type === "upsert") setLiveState(change.row);
+            if (change.type === "remove") {
+              setState(null);
+              setError("The house session is no longer available.");
+            }
+          }
+        });
+        subscription.onStateChange((connectionState) => {
+          if (connectionState.status === "stale") void renew();
+          if (connectionState.status === "error") {
+            setError(connectionState.error.message);
+          }
+        });
+      } catch (cause) {
+        if (!disposed) {
+          setError(cause instanceof Error ? cause.message : "Unable to start live house synchronization.");
+        }
+      }
+    };
+
+    const renew = async () => {
+      if (disposed || renewing) return;
+      renewing = true;
+      try {
+        const response = await fetch(
+          "/api/realtime/controller/" + encodeURIComponent(activeSessionId),
+          { cache: "no-store" },
+        );
+        const body = await response.json();
+        if (!response.ok) {
+          if (response.status === 401) {
+            setState(null);
+            setSessionId(activeSessionId);
+            setError(body?.error?.message ?? "Controller access has expired or been revoked.");
+          } else {
+            setError(body?.error?.message ?? "Unable to renew controller live authorization.");
+          }
+          return;
+        }
+        if (renewQuery) {
+          await renewQuery(body.stateQuery as SealedLiveQuery<Record<string, unknown>>);
+        } else {
+          await connectRealtime();
+        }
+      } catch (cause) {
+        if (!disposed) {
+          setError(cause instanceof Error ? cause.message : "Unable to renew controller live authorization.");
+        }
+      } finally {
+        renewing = false;
+      }
+    };
+
+    void connectRealtime();
+    retryTimer = window.setInterval(() => {
+      if (!clientClose) void connectRealtime();
+      else void renew();
+    }, 45_000);
+
+    return () => {
+      disposed = true;
+      if (retryTimer) window.clearInterval(retryTimer);
+      unsubscribe?.();
+      clientClose?.();
+    };
+  }, [activeSessionId]);
 
   async function connect(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
