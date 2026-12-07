@@ -21,10 +21,11 @@ export type HouseSceneState = {
   security_alarm_armed?: boolean;
 };
 
-function LightBulb({ position, on, color = "#ffd88a" }: {
+function LightBulb({ position, on, color = "#ffd88a", intensity = 1 }: {
   position: [number, number, number];
   on: boolean;
   color?: string;
+  intensity?: number;
 }) {
   return (
     <group position={position}>
@@ -33,10 +34,10 @@ function LightBulb({ position, on, color = "#ffd88a" }: {
         <meshStandardMaterial
           color={on ? color : "#536174"}
           emissive={on ? color : "#000000"}
-          emissiveIntensity={on ? 2.2 : 0}
+          emissiveIntensity={on ? 1.6 * intensity : 0}
         />
       </mesh>
-      {on ? <pointLight color={color} intensity={2.1} distance={5} decay={2} /> : null}
+      {on ? <pointLight color={color} intensity={2.1 * intensity} distance={5} decay={2} /> : null}
     </group>
   );
 }
@@ -131,7 +132,7 @@ function Furniture() {
 }
 
 function AnimatedElements({ state }: { state: HouseSceneState }) {
-  const frontDoor = useRef<Group>(null);
+  const frontDoor = useRef<Group | null>(null);
   const garageDoor = useRef<Group>(null);
   const fan = useRef<Group>(null);
   const leftCurtain = useRef<Group>(null);
@@ -309,7 +310,7 @@ function HouseModel({ state }: { state: HouseSceneState }) {
       <Furniture />
       <AnimatedElements state={state} />
       {/* Room lights */}
-      <LightBulb position={[-3.1, 2.7, 0.1]} on={Boolean(state.living_room_light_on)} />
+      <LightBulb position={[-3.1, 2.7, 0.1]} on={Boolean(state.living_room_light_on)} intensity={brightness} />
       <LightBulb position={[3.2, 2.7, -1.8]} on={Boolean(state.bedroom_light_on)} color="#f5d9a5" />
       <LightBulb position={[3.1, 2.7, 2.1]} on={Boolean(state.kitchen_light_on)} color="#fff0c7" />
       <LightBulb position={[-5.2, 2.7, 3.7]} on={Boolean(state.porch_light_on)} color="#ffd17a" />
