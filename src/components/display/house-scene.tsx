@@ -1,14 +1,16 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { Canvas, useFrame } from "@react-three/fiber";
 import { AdaptiveDpr, Html, OrbitControls } from "@react-three/drei";
 import {
+  BackSide,
   Color,
   MathUtils,
   type AmbientLight,
   type DirectionalLight,
   type Group,
+  type MeshBasicMaterial,
   type MeshStandardMaterial,
   type PointLight,
 } from "three";
@@ -472,10 +474,9 @@ function HouseModel({
   const brightness = MathUtils.clamp((state.living_room_brightness_milli ?? 1000) / 1000, 0.2, 2.5);
   const temperature = MathUtils.clamp(state.ac_temp_celsius ?? 23, 16, 30);
 
-  const scene = useThree((current) => current.scene);
-  const sceneColor = useRef<Color>(new Color(day ? "#a9d5f2" : "#080f25"));
-  const targetSceneColor = useRef<Color>(new Color(day ? "#a9d5f2" : "#080f25"));
-  const targetGroundColor = useRef<Color>(new Color(day ? "#b7c7b0" : "#182b37"));
+  const skyMaterial = useRef<MeshBasicMaterial>(null);
+  const targetSceneColor = useRef<Color>(new Color("#a9d5f2"));
+  const targetGroundColor = useRef<Color>(new Color("#b7c7b0"));
   const groundMaterial = useRef<MeshStandardMaterial>(null);
   const ambient = useRef<AmbientLight>(null);
   const sun = useRef<DirectionalLight>(null);
@@ -485,8 +486,9 @@ function HouseModel({
   }, [day]);
 
   useFrame((_, delta) => {
-    sceneColor.current.lerp(targetSceneColor.current, 1 - Math.exp(-delta * 1.4));
-    scene.background = sceneColor.current;
+    if (skyMaterial.current) {
+      skyMaterial.current.color.lerp(targetSceneColor.current, 1 - Math.exp(-delta * 1.4));
+    }
     if (groundMaterial.current) {
       groundMaterial.current.color.lerp(targetGroundColor.current, 1 - Math.exp(-delta * 1.4));
     }
@@ -500,18 +502,22 @@ function HouseModel({
 
   return (
     <>
-      <ambientLight ref={ambient} intensity={day ? 0.95 : 0.24} />
+      <ambientLight ref={ambient} intensity={0.95} />
       <directionalLight
         ref={sun}
         position={[7, 12, 6]}
-        intensity={day ? 2 : 0.22}
+        intensity={2}
         castShadow
         shadow-mapSize-width={768}
         shadow-mapSize-height={768}
       />
+      <mesh renderOrder={-1000}>
+        <sphereGeometry args={[45, 24, 16]} />
+        <meshBasicMaterial ref={skyMaterial} color="#a9d5f2" side={BackSide} depthWrite={false} />
+      </mesh>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.17, 0]} receiveShadow>
         <planeGeometry args={[32, 26]} />
-        <meshStandardMaterial ref={groundMaterial} color={day ? "#b7c7b0" : "#182b37"} roughness={1} />
+        <meshStandardMaterial ref={groundMaterial} color="#b7c7b0" roughness={1} />
       </mesh>
       <HouseStructure />
       <Sofa />
