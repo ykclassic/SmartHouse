@@ -145,7 +145,7 @@ export default function RemotePage() {
       if (disposed || clientClose) return;
       try {
         const response = await fetch(
-          "/api/session/" + encodeURIComponent(activeSessionId),
+          "/api/session/" + encodeURIComponent(activeSessionId) + "/realtime",
           { cache: "no-store" },
         );
         const body = await response.json();
@@ -200,7 +200,7 @@ export default function RemotePage() {
       renewing = true;
       try {
         const response = await fetch(
-          "/api/session/" + encodeURIComponent(activeSessionId),
+          "/api/session/" + encodeURIComponent(activeSessionId) + "/realtime",
           { cache: "no-store" },
         );
         const body = await response.json();
