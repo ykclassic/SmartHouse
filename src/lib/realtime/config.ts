@@ -4,11 +4,7 @@ export type NeonRealtimeConfig = Readonly<{
   url: string;
 }>;
 
-type RealtimeEnvironment = {
-  DATABASE_URL?: string;
-  NEON_REALTIME_SECRET?: string;
-  NEON_REALTIME_URL?: string;
-};
+type RealtimeEnvironment = Readonly<Record<string, string | undefined>>;
 
 export function readNeonRealtimeConfig(
   env: RealtimeEnvironment = process.env,
