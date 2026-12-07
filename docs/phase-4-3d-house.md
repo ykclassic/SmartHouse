@@ -35,6 +35,7 @@ The renderer is a client-side React Three Fiber scene in the existing Next.js ap
 - Security beacon animation and AC temperature indicator.
 - Doorbell event visual pulse for newly received events only; initial snapshots do not replay the doorbell effect.
 - Room selection labels are local display interactions only and do not mutate house state.
+- Adaptive pixel ratio is enabled through React Three Fiber/Drei adaptive DPR support; shadow-map size is reduced from the prototype baseline.
 - Collapsible diagnostics retained as a secondary display tool.
 
 ## Architectural boundaries
@@ -48,7 +49,7 @@ The renderer is a client-side React Three Fiber scene in the existing Next.js ap
 ## Remaining Phase 4 work
 
 1. Validate and refine geometry, room proportions, material quality, door/garage clearances, and mobile composition using real browser screenshots.
-2. Add an explicit performance adaptation policy for pixel ratio, shadows, and rendering quality; retain animation smoothness without excessive React state updates.
+2. Extend adaptive performance handling to shadow quality and scene complexity; the current branch adapts pixel ratio, but shadow-map resolution is still fixed. Retain animation smoothness without excessive React state updates.
 3. Add browser-level coverage for display rendering, room labels, responsive viewport behavior, and live state-to-animation transitions.
 4. Measure FPS and GPU/memory behavior on documented desktop and mobile reference devices. Do not claim the 60 FPS target until median and low-percentile measurements are recorded.
 5. Verify that reconnects, stale state, and out-of-order state versions cannot cause visual regression; the highest valid state version must remain authoritative.
