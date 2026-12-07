@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import { DisplayRealtimePanel } from "@/components/display/display-realtime-panel";
 import type { SealedLiveQuery } from "@neon/realtime/client";
 
@@ -25,6 +25,11 @@ export default function DisplayPage() {
   const [connection, setConnection] = useState<DisplayConnection | null>(null);
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
+
+  useEffect(() => {
+    const requestedSession = new URLSearchParams(window.location.search).get("session");
+    if (requestedSession) setSessionId(requestedSession);
+  }, []);
 
   async function connect(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
