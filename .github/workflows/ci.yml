@@ -3,6 +3,7 @@ on:
   pull_request:
   push:
     branches: [main, feat/phase-2-application-scaffold, feat/phase-3-realtime-sessions]
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
