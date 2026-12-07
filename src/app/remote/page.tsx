@@ -78,11 +78,7 @@ function ControlButton({
 }
 
 export default function RemotePage() {
-  const [sessionId, setSessionId] = useState(() =>
-    typeof window === "undefined"
-      ? ""
-      : new URLSearchParams(window.location.search).get("session") ?? "",
-  );
+  const [sessionId, setSessionId] = useState("");
   const [credential, setCredential] = useState("");
   const [state, setState] = useState<HouseState | null>(null);
   const [brightnessDraft, setBrightnessDraft] = useState(1);
@@ -99,7 +95,10 @@ export default function RemotePage() {
         cache: "no-store",
       })
         .then(async (response) => {
-          if (!response.ok) return;
+          if (!response.ok) {
+            if (active) setSessionId(requestedSession);
+            return;
+          }
           const body = await response.json();
           if (!active) return;
           const next = normalizeState(body.state);
@@ -107,7 +106,9 @@ export default function RemotePage() {
           setBrightnessDraft(next.livingRoomBrightness);
           setFeedback("Controller reconnected.");
         })
-        .catch(() => undefined);
+        .catch(() => {
+          if (active) setSessionId(requestedSession);
+        });
     }
     return () => {
       active = false;
