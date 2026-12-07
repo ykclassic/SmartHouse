@@ -68,4 +68,4 @@ Never expose Neon Auth cookie secrets or database credentials to browser code.
 
 ## Security and release boundaries
 
-Physical IoT hardware, MQTT, cameras, sensors, voice assistants, and autonomous AI control remain out of scope. SmartHouse is a simulated home experience and does not control physical devices. The development branch is the only target for this delivery work. Production infrastructure and secrets remain untouched.
+Physical IoT hardware, MQTT, cameras, sensors, voice assistants, and autonomous AI control remain out of scope. SmartHouse is a simulated home experience and does not control physical devices. The Phase 3 implementation and acceptance work target the development branch only. Existing Production database/auth configuration remains separately scoped to the Production Vercel target; Production Realtime is disabled and was not modified by Phase 3.
