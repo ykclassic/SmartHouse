@@ -129,7 +129,7 @@ export default function RemotePage() {
     let unsubscribe: (() => void) | undefined;
     let renewQuery: ((query: SealedLiveQuery<Record<string, unknown>>) => Promise<void>) | undefined;
     let renewing = false;
-    let retryTimer: ReturnType<typeof setInterval> | undefined;
+    let retryTimer: number | undefined;
 
     const setLiveState = (row: Record<string, unknown>) => {
       const next = normalizeState(row);
