@@ -315,7 +315,7 @@ function AnimatedDevices({
       lastDoorbell.current = doorbellEventId;
       porchFlash.current = 1.15;
     }
-    porchFlash.current = Math.max(0, porchFlash.current - delta * 2.8);
+    porchFlash.current = Math.max(0, porchFlash.current - delta * 2.8);\n    if (porchMaterial.current) {\n      porchMaterial.current.emissiveIntensity = Math.max(\n        state.porch_light_on ? 1.5 : 0,\n        porchFlash.current,\n      );\n    }
   });
 
   return (
@@ -469,7 +469,7 @@ function HouseModel({
   const sun = useRef<PointLight>(null);
 
   useFrame((_, delta) => {
-    sceneColor.current.lerp(new Color(day ? "#a9d5f2" : "#080f25"), 1 - Math.exp(-delta * 1.4));
+    sceneColor.current.lerp(targetSceneColor.current, 1 - Math.exp(-delta * 1.4));\n    scene.background = sceneColor.current;
     if (groundMaterial.current) {
       groundMaterial.current.color.lerp(new Color(day ? "#b7c7b0" : "#182b37"), 1 - Math.exp(-delta * 1.4));
     }
