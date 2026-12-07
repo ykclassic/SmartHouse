@@ -18,7 +18,7 @@ Living-room brightness is stored as integer thousandths to avoid floating-point 
 
 ## Verification status
 
-Earlier scaffold CI passed strict npm ci, Drizzle migration generation and snapshot parity, PostgreSQL 16 migration and schema checks, backend unit and PostgreSQL integration tests, TypeScript typecheck, ESLint, and Next.js production build.
+Earlier scaffold CI passed strict npm ci, Drizzle migration generation and snapshot parity, PostgreSQL 16 ephemeral migration and schema checks, backend unit and PostgreSQL integration tests, TypeScript typecheck, ESLint, and Next.js production build.
 
 The initial owner account setup implementation had two flow mismatches: the verification form requested a verification email link but then expected a numeric OTP; password setup used a reset-link/token API even though the configured Neon Auth branch uses Email OTP. These have now been changed to the documented Email OTP methods. The new current-head CI run is required to validate SDK typings, tests, lint, and production build before the flow is accepted.
 
@@ -78,11 +78,11 @@ The following have not yet been accepted:
 
 ## Development infrastructure
 
-A dedicated Neon development project has been provisioned with a PostgreSQL 16 development branch in AWS Europe Central 1 (Frankfurt). The initial application migration has been applied to the development database, and the four application tables have been verified. A Vercel project named `smarthouse-development` is linked to this repository and has Preview-scoped environment variables. An explicit Preview deployment was verified previously; a new deployment is required for the latest commits.
+A dedicated Neon development project has been provisioned with a PostgreSQL 18 development branch in AWS Europe Central 1 (Frankfurt). The separately provisioned production branch is PostgreSQL 16. The initial application migration has been applied to the development database, and the four application tables have been verified. A Vercel project named `smarthouse-development` is linked to this repository and has Preview-scoped environment variables. An explicit Preview deployment was verified previously; a new deployment is required for the latest commits.
 
-The latest Preview deployment attempt was rejected because the Vercel Hobby team's daily deployment quota was exhausted. No deployment of the current owner-setup commits has succeeded yet; retry after the quota window resets.
+The development Preview project has a successful READY deployment for commit `bdfb119` (the first branch build after the Realtime typing fixes). Newer feature-branch commits are queued for Preview builds; the current branch head still needs its own completed deployment and browser acceptance. No Production deployment was promoted as part of this work.
 
-No Production database, Production environment variables, or Production deployment have been created or modified. The Vercel Hobby plan does not provide every policy control required to guarantee that future Git-triggered Production deployments are disabled. This remains a deployment governance risk.
+Post-Phase-2 infrastructure update (2026-12-06): a dedicated Neon Production project and a separate Vercel Production project were provisioned. The application migration was applied to the production database and the four application tables were verified using the least-privilege application role. A READY Production-target deployment has not been verified in the current deployment records. The latest deployment attempt from the Phase 3 feature branch on the Production Vercel project was a Preview target and failed during page-data collection because it did not receive the Production-scoped `DATABASE_URL`. The Production project does have `DATABASE_URL`, `NEON_AUTH_BASE_URL`, and `NEON_AUTH_COOKIE_SECRET` configured for the Production target only. Production Realtime remains disabled and no Production Realtime endpoint or secret is configured. Full application-level production database, authentication, and Realtime acceptance remains outstanding. This later provisioning did not change the Development/Preview database or Neon Auth configuration. The Vercel Hobby plan still does not provide every policy control required to guarantee that Git-triggered Production deployments are disabled.
 
 ## Remaining product work
 
