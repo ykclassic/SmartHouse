@@ -150,6 +150,10 @@ export default function RemotePage() {
         );
         const body = await response.json();
         if (!response.ok) {
+          if (response.status === 401) {
+            setState(null);
+            setSessionId(activeSessionId);
+          }
           throw new Error(body?.error?.message ?? "Controller live authorization failed.");
         }
         if (disposed) return;
