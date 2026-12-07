@@ -2,7 +2,7 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [main, feat/phase-2-application-scaffold]
+    branches: [main, feat/phase-2-application-scaffold, feat/phase-3-realtime-sessions]
 permissions:
   contents: read
 jobs:
