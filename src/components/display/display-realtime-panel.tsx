@@ -160,7 +160,7 @@ export function DisplayRealtimePanel({ connection, onDisconnect }: { connection:
       });
     };
 
-    const rememberEvent = (event: HouseEvent, playSound: boolean) => {
+    const rememberEvent = (event: HouseEvent, playSound: boolean, triggerVisual = true) => {
       if (!event.id || seen.has(event.id)) return;
       seen.add(event.id);
       if (event.event_type === "DOORBELL_PRESSED") {
@@ -249,7 +249,7 @@ export function DisplayRealtimePanel({ connection, onDisconnect }: { connection:
         try {
           eventBuffer = applyRealtimeUpdate(eventBuffer, update);
           if (update.type === "rows") {
-            for (const { row } of update.rows) rememberEvent(row, false);
+            for (const { row } of update.rows) rememberEvent(row, false, false);
           } else {
             for (const change of update.changes) {
               if (change.type === "upsert") rememberEvent(change.row, true);
