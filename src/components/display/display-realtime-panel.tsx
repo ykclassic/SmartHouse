@@ -164,8 +164,10 @@ export function DisplayRealtimePanel({ connection }: { connection: DisplayConnec
       if (!event.id || seen.has(event.id)) return;
       seen.add(event.id);
       if (event.event_type === "DOORBELL_PRESSED") {
-        setDoorbellEventId(event.id);
-        if (playSound) playDoorbell();
+        if (playSound) {
+          setDoorbellEventId(event.id);
+          playDoorbell();
+        }
       }
       if (seen.size > 1000) seen = new Set(Array.from(seen).slice(-500));
       try {
