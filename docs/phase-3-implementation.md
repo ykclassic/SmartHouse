@@ -113,6 +113,6 @@ Neither variable is prefixed with `NEXT_PUBLIC_`. The secret must never enter a 
 
 ## Infrastructure change requiring explicit target authorization
 
-Neon documents that enabling Realtime restarts all computes in the project, not only the selected branch. Both the development and production projects currently report Realtime disabled. The live spike must use the dedicated development project only; production must remain disabled. The development project is PostgreSQL 18; the production project is PostgreSQL 16. Realtime enablement is still pending explicit authorization for the development branch only.
+Neon documents that enabling Realtime restarts all computes in the project, not only the selected branch. The development project is PostgreSQL 18 and Realtime is enabled there. The separate production project is PostgreSQL 16 and remains Realtime-disabled. All live verification must use the development project only.
 
 The remaining acceptance work is a live SDK/browser test of remote-to-display and display-to-remote state propagation, reconnect, capability renewal, and revocation. A fresh Vercel Preview deployment is currently blocked by the Vercel Hobby daily deployment quota (HTTP 402; retry-after 24 hours). The last READY Preview predates the latest controller subscription and regression-test commits, so it is not evidence that the current branch head is deployed or browser-accepted.
