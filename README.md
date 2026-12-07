@@ -59,7 +59,7 @@ Never expose Neon Auth cookie secrets or database credentials to browser code.
 ## Development infrastructure status
 
 - Dedicated Neon development project: `SmartHouse-Development`.
-- Database branch: `development`, PostgreSQL 16, Frankfurt region.
+- Database branch: `development`, PostgreSQL 18, Frankfurt region. The separate production branch is PostgreSQL 16.
 - Initial application migration is applied; the four application tables have been verified.
 - Isolated Vercel Preview and Production projects are linked to this repository. Dedicated Neon development and production projects exist; their database and authentication environments are separate.
 - Neon Realtime is currently disabled in both environments. The 3D scene and remote UI are implemented on the development branch, but cross-device live updates cannot be accepted until Realtime is enabled and the compatibility, authorization, reconnect, and browser tests pass.
