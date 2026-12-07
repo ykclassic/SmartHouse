@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { FormEvent, useEffect, useRef, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 
 type HouseState = {
   sessionId: string;
@@ -78,7 +78,11 @@ function ControlButton({
 }
 
 export default function RemotePage() {
-  const [sessionId, setSessionId] = useState("");
+  const [sessionId, setSessionId] = useState(() =>
+    typeof window === "undefined"
+      ? ""
+      : new URLSearchParams(window.location.search).get("session") ?? "",
+  );
   const [credential, setCredential] = useState("");
   const [state, setState] = useState<HouseState | null>(null);
   const [brightnessDraft, setBrightnessDraft] = useState(1);
@@ -86,14 +90,11 @@ export default function RemotePage() {
   const [feedback, setFeedback] = useState("");
   const [pending, setPending] = useState(false);
   const [copied, setCopied] = useState(false);
-  const brightnessTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     let active = true;
-    const params = new URLSearchParams(window.location.search);
-    const requestedSession = params.get("session");
+    const requestedSession = new URLSearchParams(window.location.search).get("session");
     if (requestedSession) {
-      setSessionId(requestedSession);
       void fetch("/api/session/" + encodeURIComponent(requestedSession) + "/state", {
         cache: "no-store",
       })
@@ -110,7 +111,6 @@ export default function RemotePage() {
     }
     return () => {
       active = false;
-      if (brightnessTimer.current) clearTimeout(brightnessTimer.current);
     };
   }, []);
 
