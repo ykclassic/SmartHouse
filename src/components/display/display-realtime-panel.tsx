@@ -8,6 +8,7 @@ import {
   type LiveQueryChange,
 } from "@neon/realtime/client";
 import { drizzleParsers } from "@neon/realtime-drizzle/client";
+import { HouseScene, type HouseSceneState } from "@/components/display/house-scene";
 
 type HouseStateRow = Record<string, unknown>;
 type HouseEvent = { id: string; event_type: string; created_at: string | Date };
@@ -247,9 +248,21 @@ export function DisplayRealtimePanel({ connection }: { connection: DisplayConnec
           {recentEvent.event_type.replaceAll("_", " ")} · {recentEventTime}
         </p>
       ) : null}
-      <pre className="mt-4 max-h-96 overflow-auto rounded-lg bg-slate-950 p-3 text-xs text-slate-300">
-        {snapshot.data.length ? JSON.stringify(snapshot.data, null, 2) : "Waiting for the initial authorized snapshot…"}
-      </pre>
+      {snapshot.data[0] ? (
+        <div className="mt-5">
+          <HouseScene state={snapshot.data[0] as HouseSceneState} />
+        </div>
+      ) : (
+        <div className="mt-5 flex min-h-64 items-center justify-center rounded-2xl border border-slate-800 bg-slate-950 text-sm text-slate-400">
+          Waiting for the first authorized house-state snapshot…
+        </div>
+      )}
+      <details className="mt-4 rounded-lg border border-slate-800 bg-slate-950 p-3">
+        <summary className="cursor-pointer text-xs font-medium text-slate-400">Technical state diagnostics</summary>
+        <pre className="mt-3 max-h-64 overflow-auto text-xs text-slate-300">
+          {snapshot.data.length ? JSON.stringify(snapshot.data, null, 2) : "No state received yet."}
+        </pre>
+      </details>
     </section>
   );
 }
