@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import {
   createRealtimeClient,
   type RawLiveQueryUpdate,
@@ -8,7 +9,12 @@ import {
   type LiveQueryChange,
 } from "@neon/realtime/client";
 import { drizzleParsers } from "@neon/realtime-drizzle/client";
-import { HouseScene, type HouseSceneState } from "@/components/display/house-scene";
+import type { HouseSceneState } from "@/components/display/house-scene";
+
+const HouseScene = dynamic(
+  () => import("@/components/display/house-scene").then((module) => module.HouseScene),
+  { ssr: false, loading: () => <div className="flex min-h-64 items-center justify-center rounded-2xl border border-slate-800 bg-slate-950 text-sm text-slate-400">Loading the 3D house…</div> },
+);
 
 type HouseStateRow = Record<string, unknown>;
 type HouseEvent = { id: string; event_type: string; created_at: string | Date };
