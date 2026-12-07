@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { Html, OrbitControls } from "@react-three/drei";
+import { AdaptiveDpr, Html, OrbitControls } from "@react-three/drei";
 import {
   Color,
   MathUtils,
@@ -491,8 +491,8 @@ function HouseModel({
         position={[7, 12, 6]}
         intensity={day ? 2 : 0.22}
         castShadow
-        shadow-mapSize-width={1024}
-        shadow-mapSize-height={1024}
+        shadow-mapSize-width={768}
+        shadow-mapSize-height={768}
       />
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.17, 0]} receiveShadow>
         <planeGeometry args={[32, 26]} />
@@ -621,13 +621,15 @@ export function HouseScene({
     <section className="relative h-full min-h-[480px] w-full overflow-hidden bg-[#0b1422]">
       <Canvas
         shadows
-        dpr={[1, 1.5]}
+        dpr={[0.8, 1.5]}
+        performance={{ min: 0.5, max: 1, debounce: 250 }}
         camera={{ position: [12, 10, 14], fov: 38, near: 0.1, far: 100 }}
         gl={{ antialias: true, powerPreference: "high-performance" }}
         onCreated={({ gl }) => {
           gl.setClearColor(state.time_of_day === "night" ? "#080f25" : "#a9d5f2");
         }}
       >
+        <AdaptiveDpr pixelated />
         <HouseModel
           state={state}
           doorbellEventId={doorbellEventId}
