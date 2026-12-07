@@ -618,7 +618,7 @@ export function HouseScene({
   const [selectedRoom, setSelectedRoom] = useState<RoomName | null>(null);
 
   return (
-    <section className="relative h-full min-h-[480px] w-full overflow-hidden bg-[#0b1422]">
+    <section className="relative h-screen min-h-[480px] w-full overflow-hidden bg-[#0b1422]">
       <Canvas
         shadows
         dpr={[0.8, 1.5]}
