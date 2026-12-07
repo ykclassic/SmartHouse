@@ -58,7 +58,7 @@ Never expose Neon Auth cookie secrets or database credentials to browser code.
 
 ## Development infrastructure status
 
-- Dedicated Neon development project: `SmartHouse-Development`.
+- Dedicated Neon development project: `SmartHouse-Development-PG18` (PostgreSQL 18).
 - Database branch: `development`, PostgreSQL 18, Frankfurt region. The separate production branch is PostgreSQL 16.
 - Initial application migration is applied; the four application tables have been verified.
 - Isolated Vercel Preview and Production projects are linked to this repository. Dedicated Neon development and production projects exist; their database and authentication environments are separate.
