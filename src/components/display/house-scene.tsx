@@ -133,11 +133,11 @@ function Furniture() {
 
 function AnimatedElements({ state }: { state: HouseSceneState }) {
   const frontDoor = useRef<Group | null>(null);
-  const garageDoor = useRef<Group>(null);
-  const fan = useRef<Group>(null);
-  const leftCurtain = useRef<Group>(null);
-  const rightCurtain = useRef<Group>(null);
-  const alarm = useRef<Group>(null);
+  const garageDoor = useRef<Group | null>(null);
+  const fan = useRef<Group | null>(null);
+  const leftCurtain = useRef<Group | null>(null);
+  const rightCurtain = useRef<Group | null>(null);
+  const alarm = useRef<Group | null>(null);
 
   useFrame((_, delta) => {
     if (frontDoor.current) {
