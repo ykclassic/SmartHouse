@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   createRealtimeClient,
   type RawLiveQueryUpdate,
@@ -83,6 +83,29 @@ function materializeRows<Row>(buffer: RowBuffer<Row>): Row[] {
 export function DisplayRealtimePanel({ connection }: { connection: DisplayConnection }) {
   const [snapshot, setSnapshot] = useState<Snapshot>({ status: "connecting", data: [] });
   const [recentEvent, setRecentEvent] = useState<HouseEvent | null>(null);
+  const [soundEnabled, setSoundEnabled] = useState(false);
+  const audioContextRef = useRef<AudioContext | null>(null);
+
+  async function enableSound() {
+    try {
+      const context = audioContextRef.current ?? new window.AudioContext();
+      audioContextRef.current = context;
+      await context.resume();
+      setSoundEnabled(true);
+    } catch {
+      setSnapshot((current) => ({
+        ...current,
+        error: "This browser could not enable audio. Check its sound permissions.",
+      }));
+    }
+  }
+
+  useEffect(() => {
+    return () => {
+      void audioContextRef.current?.close();
+      audioContextRef.current = null;
+    };
+  }, []);
 
   useEffect(() => {
     const client = createRealtimeClient({
@@ -111,9 +134,29 @@ export function DisplayRealtimePanel({ connection }: { connection: DisplayConnec
     let stateBuffer: RowBuffer<HouseStateRow> = { order: [], rows: new Map() };
     let eventBuffer: RowBuffer<HouseEvent> = { order: [], rows: new Map() };
 
-    const rememberEvent = (event: HouseEvent) => {
+    const playDoorbell = () => {
+      const context = audioContextRef.current;
+      if (!context || context.state !== "running") return;
+      [659.25, 523.25].forEach((frequency, index) => {
+        const startAt = context.currentTime + index * 0.34;
+        const oscillator = context.createOscillator();
+        const gain = context.createGain();
+        oscillator.type = "sine";
+        oscillator.frequency.setValueAtTime(frequency, startAt);
+        gain.gain.setValueAtTime(0.0001, startAt);
+        gain.gain.exponentialRampToValueAtTime(0.18, startAt + 0.035);
+        gain.gain.exponentialRampToValueAtTime(0.0001, startAt + 0.42);
+        oscillator.connect(gain);
+        gain.connect(context.destination);
+        oscillator.start(startAt);
+        oscillator.stop(startAt + 0.45);
+      });
+    };
+
+    const rememberEvent = (event: HouseEvent, playSound: boolean) => {
       if (!event.id || seen.has(event.id)) return;
       seen.add(event.id);
+      if (playSound && event.event_type === "DOORBELL_PRESSED") playDoorbell();
       if (seen.size > 1000) seen = new Set(Array.from(seen).slice(-500));
       try {
         sessionStorage.setItem(seenKey, JSON.stringify(Array.from(seen)));
@@ -193,7 +236,13 @@ export function DisplayRealtimePanel({ connection }: { connection: DisplayConnec
       eventSubscription.onUpdate((update) => {
         try {
           eventBuffer = applyRealtimeUpdate(eventBuffer, update);
-          for (const event of materializeRows(eventBuffer)) rememberEvent(event);
+          if (update.type === "rows") {
+            for (const { row } of update.rows) rememberEvent(row, false);
+          } else {
+            for (const change of update.changes) {
+              if (change.type === "upsert") rememberEvent(change.row, true);
+            }
+          }
         } catch (cause) {
           setSnapshot((current) => ({
             ...current,
@@ -234,10 +283,19 @@ export function DisplayRealtimePanel({ connection }: { connection: DisplayConnec
   return (
     <section className="mt-6 rounded-xl border border-slate-800 bg-slate-900 p-5">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="font-semibold">Authorized display connection</h2>
-        <span className={snapshot.status === "live" ? "text-emerald-400" : "text-amber-300"}>
-          {snapshot.status}
-        </span>
+        <div>
+          <h2 className="font-semibold">Your 3D SmartHouse</h2>
+          <span className={snapshot.status === "live" ? "text-emerald-400" : "text-amber-300"}>
+            {snapshot.status}
+          </span>
+        </div>
+        <button
+          type="button"
+          onClick={() => void enableSound()}
+          className="rounded-lg border border-slate-700 px-3 py-2 text-xs font-semibold text-cyan-200"
+        >
+          {soundEnabled ? "Sound enabled" : "Enable sound"}
+        </button>
       </div>
       <p className="mt-2 text-sm text-slate-400">
         Session-scoped house state and event subscriptions. Credentials remain in HttpOnly cookies.
