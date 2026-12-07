@@ -80,3 +80,49 @@ export async function sealDisplayHouseQueries(
 
   return { stateQuery: sealedStateQuery, eventsQuery: sealedEventsQuery };
 }
+
+
+/**
+ * Issue a session-scoped, read-only state query to an authenticated controller.
+ * This lets the remote receive changes made by other authorized controllers
+ * without granting it access to event history or display-only capabilities.
+ */
+export async function sealControllerHouseStateQuery(
+  sessionId: string,
+  credential: string,
+) {
+  const principal = await resolveSessionCredential(credential);
+  if (
+    !principal ||
+    principal.sessionId !== sessionId ||
+    principal.role !== "controller" ||
+    principal.credentialType !== "controller"
+  ) {
+    throw new AppError("UNAUTHENTICATED", "A valid controller credential is required.", 401);
+  }
+
+  const stateQuery = db
+    .select({
+      sessionId: houseSessions.sessionId,
+      timeOfDay: houseSessions.timeOfDay,
+      frontDoorLocked: houseSessions.frontDoorLocked,
+      frontDoorOpen: houseSessions.frontDoorOpen,
+      garageDoorOpen: houseSessions.garageDoorOpen,
+      porchLightOn: houseSessions.porchLightOn,
+      livingRoomLightOn: houseSessions.livingRoomLightOn,
+      livingRoomBrightness: houseSessions.livingRoomBrightness,
+      livingRoomFanOn: houseSessions.livingRoomFanOn,
+      bedroomLightOn: houseSessions.bedroomLightOn,
+      bedroomCurtainsOpen: houseSessions.bedroomCurtainsOpen,
+      kitchenLightOn: houseSessions.kitchenLightOn,
+      acTemp: houseSessions.acTemp,
+      securityAlarmArmed: houseSessions.securityAlarmArmed,
+      stateVersion: houseSessions.stateVersion,
+      updatedAt: houseSessions.updatedAt,
+    })
+    .from(houseSessions)
+    .where(eq(houseSessions.sessionId, sessionId));
+
+  const sealedStateQuery = await getRealtimeServer().seal({ query: stateQuery });
+  return { stateQuery: sealedStateQuery };
+}
