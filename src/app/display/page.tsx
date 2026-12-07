@@ -120,10 +120,7 @@ export default function DisplayPage() {
         </form>
       ) : (
         <div className="min-h-screen">
-          <button onClick={() => void disconnect()} className="rounded-lg border border-slate-700 px-4 py-2 text-sm">
-            Disconnect display
-          </button>
-          <DisplayRealtimePanel connection={connection} />
+          <DisplayRealtimePanel connection={connection} onDisconnect={() => void disconnect()} />
         </div>
       )}
     </main>
