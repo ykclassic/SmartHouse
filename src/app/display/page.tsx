@@ -96,11 +96,9 @@ export default function DisplayPage() {
   }
 
   return (
-    <main className="min-h-screen bg-slate-950 p-6 text-slate-100">
-      <h1 className="font-semibold">SmartHouse · Display</h1>
-      <p className="mt-4 text-amber-300">
-        {connection ? "Session connected" : "Session not connected"}
-      </p>
+    <main className="min-h-screen w-full bg-slate-950 p-0 text-slate-100">
+      {!connection ? <h1 className="mb-2 font-semibold">SmartHouse · Display</h1> : null}
+      {!connection ? <p className="mb-4 text-amber-300">Session not connected</p> : null}
       {!connection ? (
         <form onSubmit={connect} className="mt-8 max-w-xl space-y-4 rounded-xl border border-slate-800 bg-slate-900 p-5">
           <h2 className="font-semibold">Connect an authorized display</h2>
@@ -121,7 +119,7 @@ export default function DisplayPage() {
           </p>
         </form>
       ) : (
-        <div className="mt-6">
+        <div className="min-h-screen">
           <button onClick={() => void disconnect()} className="rounded-lg border border-slate-700 px-4 py-2 text-sm">
             Disconnect display
           </button>
