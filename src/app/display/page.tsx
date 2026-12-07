@@ -20,7 +20,11 @@ type DisplayConnection = {
 };
 
 export default function DisplayPage() {
-  const [sessionId, setSessionId] = useState("");
+  const [sessionId, setSessionId] = useState(() =>
+    typeof window === "undefined"
+      ? ""
+      : new URLSearchParams(window.location.search).get("session") ?? "",
+  );
   const [credential, setCredential] = useState("");
   const [connection, setConnection] = useState<DisplayConnection | null>(null);
   const [error, setError] = useState("");
@@ -31,7 +35,6 @@ export default function DisplayPage() {
     const requestedSession = new URLSearchParams(window.location.search).get("session");
     if (!requestedSession) return;
 
-    setSessionId(requestedSession);
     void fetch("/api/realtime/display/" + encodeURIComponent(requestedSession), {
       cache: "no-store",
     })
