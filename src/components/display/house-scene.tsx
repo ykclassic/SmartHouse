@@ -111,7 +111,7 @@ function Furniture() {
         </mesh>
       </group>
       {/* Garage car */}
-      <group position={[4.3, 0.25, -3.05]}>
+      <group position={[8.6, 0.25, -0.25]}>
         <mesh position={[0, 0.45, 0]}>
           <boxGeometry args={[2.4, 0.55, 1.25]} />
           <meshStandardMaterial color="#d65b4a" metalness={0.35} roughness={0.3} />
@@ -159,12 +159,12 @@ function AnimatedElements({ state }: { state: HouseSceneState }) {
     if (fan.current && state.living_room_fan_on) {
       fan.current.rotation.y += delta * 13;
     }
-    const curtainTarget = state.bedroom_curtains_open ? 1.15 : 0.52;
+    const curtainOffset = state.bedroom_curtains_open ? 0.82 : 0.48;
     if (leftCurtain.current) {
-      leftCurtain.current.position.x = MathUtils.damp(leftCurtain.current.position.x, -curtainTarget, 6, delta);
+      leftCurtain.current.position.x = MathUtils.damp(leftCurtain.current.position.x, 3.2 - curtainOffset, 6, delta);
     }
     if (rightCurtain.current) {
-      rightCurtain.current.position.x = MathUtils.damp(rightCurtain.current.position.x, curtainTarget, 6, delta);
+      rightCurtain.current.position.x = MathUtils.damp(rightCurtain.current.position.x, 3.2 + curtainOffset, 6, delta);
     }
     if (alarm.current) {
       alarm.current.scale.setScalar(
@@ -187,14 +187,14 @@ function AnimatedElements({ state }: { state: HouseSceneState }) {
         </mesh>
       </group>
       {/* Lift-up garage panel */}
-      <group ref={garageDoor} position={[4.25, 1.15, 3.82]}>
+      <group ref={garageDoor} position={[8.6, 1.15, 2.42]}>
         <mesh>
-          <boxGeometry args={[2.5, 2.15, 0.12]} />
+          <boxGeometry args={[4.6, 2.15, 0.12]} />
           <meshStandardMaterial color="#657a8e" metalness={0.25} roughness={0.55} />
         </mesh>
         {[-0.72, -0.24, 0.24, 0.72].map((y) => (
           <mesh key={y} position={[0, y, 0.08]}>
-            <boxGeometry args={[2.35, 0.035, 0.025]} />
+            <boxGeometry args={[4.4, 0.035, 0.025]} />
             <meshStandardMaterial color="#b7c5d0" metalness={0.4} roughness={0.35} />
           </mesh>
         ))}
@@ -205,21 +205,28 @@ function AnimatedElements({ state }: { state: HouseSceneState }) {
           <cylinderGeometry args={[0.14, 0.14, 0.18, 16]} />
           <meshStandardMaterial color="#c3ccd5" metalness={0.65} roughness={0.3} />
         </mesh>
-        {[0, 1, 2, 3].map((index) => (
-          <mesh key={index} rotation={[0, index * Math.PI / 2, 0]} position={[0, 0, 0]}>
-            <boxGeometry args={[1.45, 0.07, 0.24]} />
-            <meshStandardMaterial color="#a9bac8" metalness={0.35} roughness={0.4} />
-          </mesh>
-        ))}
+        {[0, 1, 2, 3].map((index) => {
+          const angle = index * Math.PI / 2;
+          return (
+            <mesh
+              key={index}
+              position={[Math.cos(angle) * 0.55, 0, Math.sin(angle) * 0.55]}
+              rotation={[0, -angle, 0]}
+            >
+              <boxGeometry args={[1.1, 0.07, 0.24]} />
+              <meshStandardMaterial color="#a9bac8" metalness={0.35} roughness={0.4} />
+            </mesh>
+          );
+        })}
       </group>
       {/* Bedroom curtains */}
-      <group ref={leftCurtain} position={[-0.52, 1.75, -3.88]}>
+      <group ref={leftCurtain} position={[2.72, 1.75, -3.88]}>
         <mesh>
           <boxGeometry args={[0.9, 1.8, 0.08]} />
           <meshStandardMaterial color="#7587b8" roughness={1} />
         </mesh>
       </group>
-      <group ref={rightCurtain} position={[0.52, 1.75, -3.88]}>
+      <group ref={rightCurtain} position={[3.68, 1.75, -3.88]}>
         <mesh>
           <boxGeometry args={[0.9, 1.8, 0.08]} />
           <meshStandardMaterial color="#7587b8" roughness={1} />
@@ -276,6 +283,23 @@ function HouseModel({ state }: { state: HouseSceneState }) {
       <mesh position={[3, 0.16, 2]} receiveShadow>
         <boxGeometry args={[6, 0.06, 4]} />
         <meshStandardMaterial color="#b9c4c7" roughness={0.9} />
+      </mesh>
+      {/* Attached garage bay */}
+      <mesh position={[8.6, 0, 0]} receiveShadow>
+        <boxGeometry args={[5.0, 0.28, 5.2]} />
+        <meshStandardMaterial color="#c5cbd0" roughness={0.9} />
+      </mesh>
+      <mesh position={[8.6, 0.16, 0]} receiveShadow>
+        <boxGeometry args={[4.9, 0.06, 5.1]} />
+        <meshStandardMaterial color="#aeb9c2" roughness={0.85} />
+      </mesh>
+      <mesh position={[8.6, 1.55, -2.55]}>
+        <boxGeometry args={[5.0, 3.1, 0.18]} />
+        <meshStandardMaterial color="#e0e5e8" roughness={0.95} />
+      </mesh>
+      <mesh position={[11.1, 1.55, 0]}>
+        <boxGeometry args={[0.18, 3.1, 5.2]} />
+        <meshStandardMaterial color="#e0e5e8" roughness={0.95} />
       </mesh>
       {/* Rear and side walls; front remains open for the dollhouse view */}
       <mesh position={[0, 1.55, -4.12]}>
@@ -338,9 +362,9 @@ function HouseModel({ state }: { state: HouseSceneState }) {
       </mesh>
       <OrbitControls
         makeDefault
-        target={[0, 1.0, 0]}
+        target={[1.0, 1.0, 0]}
         minDistance={9}
-        maxDistance={24}
+        maxDistance={28}
         minPolarAngle={0.35}
         maxPolarAngle={1.42}
         enableDamping
@@ -361,6 +385,11 @@ function HouseModel({ state }: { state: HouseSceneState }) {
           Kitchen
         </div>
       </Html>
+      <Html position={[8.6, 0.25, 1.95]} center distanceFactor={8}>
+        <div className="pointer-events-none rounded bg-slate-950/65 px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-white/75">
+          Garage
+        </div>
+      </Html>
     </>
   );
 }
@@ -371,7 +400,7 @@ export function HouseScene({ state }: { state: HouseSceneState }) {
       <Canvas
         shadows
         dpr={[1, 1.5]}
-        camera={{ position: [12, 10, 14], fov: 38, near: 0.1, far: 100 }}
+        camera={{ position: [15, 12, 18], fov: 38, near: 0.1, far: 100 }}
         gl={{ antialias: true, powerPreference: "high-performance" }}
       >
         <HouseModel state={state} />
