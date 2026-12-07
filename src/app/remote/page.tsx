@@ -89,10 +89,27 @@ export default function RemotePage() {
   const brightnessTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
+    let active = true;
     const params = new URLSearchParams(window.location.search);
     const requestedSession = params.get("session");
-    if (requestedSession) setSessionId(requestedSession);
+    if (requestedSession) {
+      setSessionId(requestedSession);
+      void fetch("/api/session/" + encodeURIComponent(requestedSession) + "/state", {
+        cache: "no-store",
+      })
+        .then(async (response) => {
+          if (!response.ok) return;
+          const body = await response.json();
+          if (!active) return;
+          const next = normalizeState(body.state);
+          setState(next);
+          setBrightnessDraft(next.livingRoomBrightness);
+          setFeedback("Controller reconnected.");
+        })
+        .catch(() => undefined);
+    }
     return () => {
+      active = false;
       if (brightnessTimer.current) clearTimeout(brightnessTimer.current);
     };
   }, []);
