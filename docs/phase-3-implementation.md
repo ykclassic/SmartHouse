@@ -2,7 +2,7 @@
 
 ## Scope
 
-Phase 3 implements the authorization and synchronization boundary between an owner, controller clients, and read-only display clients. It does not implement the procedural 3D scene or the complete Phase 5 remote-controller experience.
+Phase 3 implements the authorization and synchronization boundary between an owner, controller clients, and read-only display clients. The current development branch also includes the first playable procedural 3D house scene and a mobile-first remote-control surface as the birthday-demo experience; hardware integrations remain out of scope.
 
 The work is isolated on `feat/phase-3-realtime-sessions`. Production Realtime remains disabled and the production database has not been changed.
 
@@ -24,7 +24,7 @@ Neon documentation confirms:
 - Realtime is available in `aws-eu-central-1`, the project's region.
 - Realtime enablement turns on logical replication and restarts every compute in the Neon project, dropping active connections.
 
-Compatibility item requiring a live spike: the Neon Realtime Quickstart currently says to use PostgreSQL 18, while Neon’s PostgreSQL version support page lists versions 14–18 as supported and only explicitly excludes PostgreSQL 19 from Realtime. The development project currently runs PostgreSQL 16. Do not assume compatibility until enabling and running the SDK spike on the isolated development branch.
+Compatibility item requiring a live spike: the Neon Realtime Quickstart currently says to use PostgreSQL 18, while Neon’s PostgreSQL version support page lists versions 14–18 as supported and only explicitly excludes PostgreSQL 19 from Realtime. The live Neon project inventory now confirms that the isolated development branch runs PostgreSQL 18, satisfying the Quickstart's stated PostgreSQL 18 baseline. The separate production branch runs PostgreSQL 16. The SDK still requires a live compatibility and authorization spike on the development branch before acceptance.
 
 References:
 - https://neon.com/docs/realtime/quickstart
@@ -43,7 +43,7 @@ References:
 - `src/lib/realtime/config.ts` validates the database URL, database name, branch-scoped Realtime secret, and Realtime endpoint URL.
 - `src/services/realtime.server.ts` lazily creates a server-only Realtime capability issuer with the Drizzle adapter. The signing secret is never imported by browser code.
 - `src/services/display-query.server.ts` resolves the display bearer against the database, verifies its session and role, and seals a deterministic read-only query filtered by the requested session ID.
-- The live query selects only house state. It does not expose owner identity, member records, credential hashes, or event records.
+- Separate sealed queries expose session-scoped house state and session-scoped house events. Neither query exposes owner identity, member records, or credential hashes.
 
 ### Credential issuance and exchange
 
@@ -71,12 +71,14 @@ Every controller operation verifies the credential is active, belongs to the req
 - `POST /api/realtime/display/:sessionId` exchanges a display bearer for an HttpOnly cookie and returns a short-lived sealed query.
 - `GET /api/realtime/display/:sessionId` renews the sealed query after revalidating the database credential.
 - `DELETE /api/realtime/display/:sessionId` clears the browser's display cookie.
-- `DisplayRealtimePanel` subscribes with the documented browser SDK, renders connection state and the current persisted snapshot, renews before the 60-second capability expiry, and unsubscribes on unmount.
-- The display route remains a state/connection diagnostic. It is not the Phase 4 3D house renderer.
+- `DisplayRealtimePanel` subscribes to state and event queries, applies ordered raw row updates, renews capabilities before expiry, deduplicates events, and unsubscribes on unmount.
+- `HouseScene` renders a procedural cutaway house using React Three Fiber primitives, with animated doors, garage, fan, curtains, room lights, day/night appearance, thermostat and an optional synthesized doorbell chime.
+- `/remote` provides mobile controls for all persisted house-state fields, brightness, temperature, security, doorbell and scene presets. It uses optimistic feedback and expected-version writes.
+- The owner access manager can issue and exchange controller/display credentials in one action on the current browser, while retaining separate revocable credentials for a second device.
 
 ### Owner UI
 
-The owner page now exposes a session access manager to issue a controller or display credential with an expiry between 1 and 720 hours. It warns that the raw credential is shown once and must be copied into the corresponding client page.
+The owner page now exposes one-tap launch actions for the current browser and a separate credential-issuing workflow for another device. Shared credentials expire between 1 and 720 hours, are shown only once, and can be revoked.
 
 ## Environment variables
 
@@ -102,6 +104,6 @@ Neither variable is prefixed with `NEXT_PUBLIC_`. The secret must never enter a 
 
 ## Infrastructure change requiring explicit target authorization
 
-Neon documents that enabling Realtime restarts all computes in the project, not only the selected branch. Both the development and production projects currently report Realtime disabled. The live spike must use the dedicated development project only; production must remain disabled. The development project is PostgreSQL 16, and the current Neon Quickstart's PostgreSQL 18 prerequisite must be reconciled by the live compatibility spike before any production decision.
+Neon documents that enabling Realtime restarts all computes in the project, not only the selected branch. Both the development and production projects currently report Realtime disabled. The live spike must use the dedicated development project only; production must remain disabled. The development project is PostgreSQL 18; the production project is PostgreSQL 16. Realtime enablement is still pending explicit authorization for the development branch only.
 
 No Realtime feature was enabled by this code change.
