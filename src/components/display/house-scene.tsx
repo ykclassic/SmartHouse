@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { AdaptiveDpr, Html, OrbitControls } from "@react-three/drei";
 import {
@@ -479,8 +479,10 @@ function HouseModel({
   const groundMaterial = useRef<MeshStandardMaterial>(null);
   const ambient = useRef<AmbientLight>(null);
   const sun = useRef<DirectionalLight>(null);
-  targetSceneColor.current.set(day ? "#a9d5f2" : "#080f25");
-  targetGroundColor.current.set(day ? "#b7c7b0" : "#182b37");
+  useEffect(() => {
+    targetSceneColor.current.set(day ? "#a9d5f2" : "#080f25");
+    targetGroundColor.current.set(day ? "#b7c7b0" : "#182b37");
+  }, [day]);
 
   useFrame((_, delta) => {
     sceneColor.current.lerp(targetSceneColor.current, 1 - Math.exp(-delta * 1.4));
