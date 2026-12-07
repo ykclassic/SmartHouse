@@ -86,7 +86,7 @@ function materializeRows<Row>(buffer: RowBuffer<Row>): Row[] {
     .filter((row): row is Row => row !== undefined);
 }
 
-export function DisplayRealtimePanel({ connection }: { connection: DisplayConnection }) {
+export function DisplayRealtimePanel({ connection, onDisconnect }: { connection: DisplayConnection; onDisconnect: () => void }) {
   const [snapshot, setSnapshot] = useState<Snapshot>({ status: "connecting", data: [] });
   const [recentEvent, setRecentEvent] = useState<HouseEvent | null>(null);
   const [doorbellEventId, setDoorbellEventId] = useState<string | null>(null);
@@ -304,13 +304,22 @@ export function DisplayRealtimePanel({ connection }: { connection: DisplayConnec
             Session {connection.sessionId.slice(0, 8)}
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => void enableSound()}
-          className="shrink-0 rounded-full border border-white/20 bg-slate-950/70 px-4 py-2 text-xs font-semibold text-cyan-100 backdrop-blur hover:bg-slate-800"
-        >
-          {soundEnabled ? "Sound on" : "Enable sound"}
-        </button>
+        <div className="flex shrink-0 items-center gap-2">
+          <button
+            type="button"
+            onClick={() => void enableSound()}
+            className="rounded-full border border-white/20 bg-slate-950/70 px-4 py-2 text-xs font-semibold text-cyan-100 backdrop-blur hover:bg-slate-800"
+          >
+            {soundEnabled ? "Sound on" : "Enable sound"}
+          </button>
+          <button
+            type="button"
+            onClick={onDisconnect}
+            className="rounded-full border border-white/20 bg-slate-950/70 px-3 py-2 text-xs font-semibold text-slate-200 backdrop-blur hover:bg-slate-800"
+          >
+            Disconnect
+          </button>
+        </div>
       </header>
 
       <div className="min-h-screen flex-1">
