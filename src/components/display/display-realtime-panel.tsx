@@ -1,23 +1,82 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { createRealtimeClient, type SealedLiveQuery } from "@neon/realtime/client";
+import {
+  createRealtimeClient,
+  type RawLiveQueryUpdate,
+  type SealedLiveQuery,
+} from "@neon/realtime/client";
 import { drizzleParsers } from "@neon/realtime-drizzle/client";
 
+type HouseStateRow = Record<string, unknown>;
+type HouseEvent = { id: string; event_type: string; created_at: string | Date };
 type DisplayConnection = {
   sessionId: string;
-  stateQuery: SealedLiveQuery;
-  eventsQuery: SealedLiveQuery;
+  stateQuery: SealedLiveQuery<HouseStateRow>;
+  eventsQuery: SealedLiveQuery<HouseEvent>;
   realtimeUrl: string;
 };
+type Snapshot = { status: string; data: unknown[]; error?: string };
+type RowBuffer<Row> = { order: string[]; rows: Map<string, Row> };
 
-type Snapshot = {
-  status: string;
-  data: unknown[];
-  error?: string;
-};
+function applyRealtimeUpdate<Row>(
+  current: RowBuffer<Row>,
+  update: RawLiveQueryUpdate<Row>,
+): RowBuffer<Row> {
+  if (update.type === "rows") {
+    return {
+      order: update.rows.map(({ rowId }) => rowId),
+      rows: new Map(update.rows.map(({ rowId, row }) => [rowId, row])),
+    };
+  }
 
-type HouseEvent = { id: string; event_type: string; created_at: string };
+  const next: RowBuffer<Row> = {
+    order: [...current.order],
+    rows: new Map(current.rows),
+  };
+  const moves: Extract<RawLiveQueryUpdate<Row>, { type: "changes" }>["changes"] = [];
+
+  for (const change of update.changes) {
+    switch (change.type) {
+      case "upsert":
+        if (!next.rows.has(change.rowId)) next.order.push(change.rowId);
+        next.rows.set(change.rowId, change.row);
+        break;
+      case "remove":
+        next.rows.delete(change.rowId);
+        next.order = next.order.filter((rowId) => rowId !== change.rowId);
+        break;
+      case "move":
+        moves.push(change);
+        break;
+    }
+  }
+
+  for (const move of moves) {
+    const currentIndex = next.order.indexOf(move.rowId);
+    if (currentIndex < 0) {
+      throw new Error("Realtime update moved a row missing from the current result.");
+    }
+    next.order.splice(currentIndex, 1);
+    if (move.afterRowId === null) {
+      next.order.unshift(move.rowId);
+      continue;
+    }
+    const predecessorIndex = next.order.indexOf(move.afterRowId);
+    if (predecessorIndex < 0) {
+      throw new Error("Realtime update referenced a missing predecessor row.");
+    }
+    next.order.splice(predecessorIndex + 1, 0, move.rowId);
+  }
+
+  return next;
+}
+
+function materializeRows<Row>(buffer: RowBuffer<Row>): Row[] {
+  return buffer.order
+    .map((rowId) => buffer.rows.get(rowId))
+    .filter((row): row is Row => row !== undefined);
+}
 
 export function DisplayRealtimePanel({ connection }: { connection: DisplayConnection }) {
   const [snapshot, setSnapshot] = useState<Snapshot>({ status: "connecting", data: [] });
@@ -28,58 +87,48 @@ export function DisplayRealtimePanel({ connection }: { connection: DisplayConnec
       url: connection.realtimeUrl,
       parsers: { ...drizzleParsers },
     });
-    const seenKey = `smarthouse:seen-events:${connection.sessionId}`;
+    const seenKey = "smarthouse:seen-events:" + connection.sessionId;
     let seen = new Set<string>();
     try {
-      const saved = JSON.parse(sessionStorage.getItem(seenKey) ?? "[]");
-      if (Array.isArray(saved)) seen = new Set(saved.filter((value): value is string => typeof value === "string"));
+      const saved: unknown = JSON.parse(sessionStorage.getItem(seenKey) ?? "[]");
+      if (Array.isArray(saved)) {
+        seen = new Set(saved.filter((value): value is string => typeof value === "string"));
+      }
     } catch {
       seen = new Set();
     }
 
-    let stateSubscription: ReturnType<typeof client.subscribe> | undefined;
-    let eventSubscription: ReturnType<typeof client.subscribe> | undefined;
+    let stateSubscription:
+      | ReturnType<typeof client.subscribe<HouseStateRow>>
+      | undefined;
+    let eventSubscription:
+      | ReturnType<typeof client.subscribe<HouseEvent>>
+      | undefined;
     let disposed = false;
     let refreshing = false;
+    let stateBuffer: RowBuffer<HouseStateRow> = { order: [], rows: new Map() };
+    let eventBuffer: RowBuffer<HouseEvent> = { order: [], rows: new Map() };
 
     const rememberEvent = (event: HouseEvent) => {
       if (!event.id || seen.has(event.id)) return;
       seen.add(event.id);
       if (seen.size > 1000) seen = new Set(Array.from(seen).slice(-500));
-      try { sessionStorage.setItem(seenKey, JSON.stringify(Array.from(seen))); } catch { /* Storage is optional. */ }
+      try {
+        sessionStorage.setItem(seenKey, JSON.stringify(Array.from(seen)));
+      } catch {
+        // Session storage is optional; in-memory deduplication still applies.
+      }
       setRecentEvent(event);
-    };
-
-    const subscribe = (stateQuery: SealedLiveQuery, eventsQuery: SealedLiveQuery) => {
-      if (disposed) return;
-      stateSubscription = client.subscribe(stateQuery);
-      stateSubscription.onChange((next) => {
-        setSnapshot({
-          status: next.status,
-          data: next.data ?? [],
-          ...(next.error ? { error: next.error.message } : {}),
-        });
-        if (next.status === "stale") void renew();
-      });
-
-      eventSubscription = client.subscribe(eventsQuery);
-      eventSubscription.onChange((next) => {
-        if (next.status === "error") {
-          setSnapshot((current) => ({ ...current, error: next.error?.message ?? "Event subscription failed." }));
-          return;
-        }
-        for (const event of (next.data ?? []) as HouseEvent[]) rememberEvent(event);
-      });
     };
 
     const renew = async () => {
       if (refreshing || disposed) return;
       refreshing = true;
       try {
-        const response = await fetch(`/api/realtime/display/${connection.sessionId}`, {
-          method: "GET",
-          cache: "no-store",
-        });
+        const response = await fetch(
+          "/api/realtime/display/" + connection.sessionId,
+          { method: "GET", cache: "no-store" },
+        );
         if (!response.ok) {
           const body = await response.json().catch(() => null);
           setSnapshot((current) => ({
@@ -92,19 +141,79 @@ export function DisplayRealtimePanel({ connection }: { connection: DisplayConnec
         const body = await response.json();
         if (!stateSubscription || !eventSubscription) return;
         await Promise.all([
-          stateSubscription.renew(body.stateQuery as SealedLiveQuery),
-          eventSubscription.renew(body.eventsQuery as SealedLiveQuery),
+          stateSubscription.renew(body.stateQuery as SealedLiveQuery<HouseStateRow>),
+          eventSubscription.renew(body.eventsQuery as SealedLiveQuery<HouseEvent>),
         ]);
       } catch {
-        setSnapshot((current) => ({ ...current, status: "stale", error: "Unable to renew display authorization." }));
+        setSnapshot((current) => ({
+          ...current,
+          status: "stale",
+          error: "Unable to renew display authorization.",
+        }));
       } finally {
         refreshing = false;
       }
     };
 
-    subscribe(connection.stateQuery, connection.eventsQuery);
-    const interval = window.setInterval(() => void renew(), 45_000);
+    try {
+      stateSubscription = client.subscribe<HouseStateRow>(
+        connection.stateQuery,
+        { materialize: false },
+      );
+      stateSubscription.onUpdate((update) => {
+        try {
+          stateBuffer = applyRealtimeUpdate(stateBuffer, update);
+          setSnapshot({
+            status: stateSubscription?.getState().status ?? "connecting",
+            data: materializeRows(stateBuffer),
+          });
+        } catch (cause) {
+          setSnapshot((current) => ({
+            ...current,
+            status: "error",
+            error: cause instanceof Error ? cause.message : "Unable to apply a Realtime state update.",
+          }));
+        }
+      });
+      stateSubscription.onStateChange((state) => {
+        setSnapshot((current) => ({
+          ...current,
+          status: state.status,
+          ...(state.status === "error" ? { error: state.error.message } : { error: undefined }),
+        }));
+        if (state.status === "stale") void renew();
+      });
 
+      eventSubscription = client.subscribe<HouseEvent>(
+        connection.eventsQuery,
+        { materialize: false },
+      );
+      eventSubscription.onUpdate((update) => {
+        try {
+          eventBuffer = applyRealtimeUpdate(eventBuffer, update);
+          for (const event of materializeRows(eventBuffer)) rememberEvent(event);
+        } catch (cause) {
+          setSnapshot((current) => ({
+            ...current,
+            error: cause instanceof Error ? cause.message : "Unable to apply a Realtime event update.",
+          }));
+        }
+      });
+      eventSubscription.onStateChange((state) => {
+        if (state.status === "stale") void renew();
+        if (state.status === "error") {
+          setSnapshot((current) => ({ ...current, error: state.error.message }));
+        }
+      });
+    } catch (cause) {
+      setSnapshot((current) => ({
+        ...current,
+        status: "error",
+        error: cause instanceof Error ? cause.message : "Unable to start the display subscriptions.",
+      }));
+    }
+
+    const interval = window.setInterval(() => void renew(), 45_000);
     return () => {
       disposed = true;
       window.clearInterval(interval);
@@ -113,6 +222,12 @@ export function DisplayRealtimePanel({ connection }: { connection: DisplayConnec
       client.close();
     };
   }, [connection]);
+
+  const recentEventTime = recentEvent
+    ? recentEvent.created_at instanceof Date
+      ? recentEvent.created_at.toLocaleTimeString()
+      : new Date(recentEvent.created_at).toLocaleTimeString()
+    : null;
 
   return (
     <section className="mt-6 rounded-xl border border-slate-800 bg-slate-900 p-5">
@@ -126,9 +241,9 @@ export function DisplayRealtimePanel({ connection }: { connection: DisplayConnec
         Session-scoped house state and event subscriptions. Credentials remain in HttpOnly cookies.
       </p>
       {snapshot.error ? <p role="alert" className="mt-3 text-sm text-rose-300">{snapshot.error}</p> : null}
-      {recentEvent ? (
+      {recentEvent && recentEventTime ? (
         <p className="mt-3 rounded-lg border border-cyan-900 bg-slate-950 p-3 text-sm text-cyan-200" aria-live="polite">
-          {recentEvent.event_type.replaceAll("_", " ")} · {new Date(recentEvent.created_at).toLocaleTimeString()}
+          {recentEvent.event_type.replaceAll("_", " ")} · {recentEventTime}
         </p>
       ) : null}
       <pre className="mt-4 max-h-96 overflow-auto rounded-lg bg-slate-950 p-3 text-xs text-slate-300">
