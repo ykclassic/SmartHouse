@@ -4,8 +4,13 @@ export type NeonRealtimeConfig = Readonly<{
   url: string;
 }>;
 
+type RealtimeEnvironment = Pick<
+  NodeJS.ProcessEnv,
+  "DATABASE_URL" | "NEON_REALTIME_SECRET" | "NEON_REALTIME_URL"
+>;
+
 export function readNeonRealtimeConfig(
-  env: NodeJS.ProcessEnv = process.env,
+  env: RealtimeEnvironment = process.env,
 ): NeonRealtimeConfig {
   const databaseUrl = env.DATABASE_URL;
   const secret = env.NEON_REALTIME_SECRET;
