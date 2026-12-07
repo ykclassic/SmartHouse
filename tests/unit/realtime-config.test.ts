@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { readNeonRealtimeConfig } from "@/lib/realtime/config";
 
 const validEnv = {
-  NODE_ENV: "test",
   DATABASE_URL:
     "postgresql://app:secret@ep-example.eu-central-1.aws.neon.tech/smarthouse_dev?sslmode=require",
   NEON_REALTIME_SECRET: "a".repeat(64),
