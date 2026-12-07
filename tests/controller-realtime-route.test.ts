@@ -43,7 +43,7 @@ describe("controller realtime capability route", () => {
   it("requires the session-scoped controller cookie", async () => {
     mocks.cookieGet.mockReturnValue(undefined);
 
-    const response = await GET(new Request("https://app.example.test/api/session/${sessionId}/realtime"), {
+    const response = await GET(new Request(`https://app.example.test/api/session/${sessionId}/realtime`), {
       params: Promise.resolve({ sessionId }),
     });
 
@@ -52,7 +52,7 @@ describe("controller realtime capability route", () => {
   });
 
   it("returns a sealed state query only after validating the controller credential", async () => {
-    const response = await GET(new Request("https://app.example.test/api/session/${sessionId}/realtime"), {
+    const response = await GET(new Request(`https://app.example.test/api/session/${sessionId}/realtime`), {
       params: Promise.resolve({ sessionId }),
     });
 
@@ -71,7 +71,7 @@ describe("controller realtime capability route", () => {
       new AppError("UNAUTHENTICATED", "A valid controller credential is required.", 401),
     );
 
-    const response = await GET(new Request("https://app.example.test/api/session/${sessionId}/realtime"), {
+    const response = await GET(new Request(`https://app.example.test/api/session/${sessionId}/realtime`), {
       params: Promise.resolve({ sessionId }),
     });
 
