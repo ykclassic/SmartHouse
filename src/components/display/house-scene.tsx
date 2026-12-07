@@ -294,6 +294,7 @@ function AnimatedDevices({
   const alarm = useRef<Group>(null);
   const porchFlash = useRef(0);
   const lastDoorbell = useRef<string | null>(null);
+  const porchMaterial = useRef<MeshStandardMaterial>(null);
 
   useFrame((_, delta) => {
     if (frontDoor.current) {
