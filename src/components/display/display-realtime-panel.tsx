@@ -5,6 +5,7 @@ import {
   createRealtimeClient,
   type RawLiveQueryUpdate,
   type SealedLiveQuery,
+  type LiveQueryChange,
 } from "@neon/realtime/client";
 import { drizzleParsers } from "@neon/realtime-drizzle/client";
 
@@ -34,7 +35,7 @@ function applyRealtimeUpdate<Row>(
     order: [...current.order],
     rows: new Map(current.rows),
   };
-  const moves: Extract<RawLiveQueryUpdate<Row>, { type: "changes" }>["changes"] = [];
+  const moves: Extract<LiveQueryChange<Row>, { type: "move" }>[] = [];
 
   for (const change of update.changes) {
     switch (change.type) {
