@@ -496,7 +496,6 @@ function HouseModel({
 
   return (
     <>
-      <color attach="background" args={[day ? "#a9d5f2" : "#080f25"]} />
       <ambientLight ref={ambient} intensity={day ? 0.95 : 0.24} />
       <directionalLight
         ref={sun}
