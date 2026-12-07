@@ -464,15 +464,20 @@ function HouseModel({
   const brightness = MathUtils.clamp((state.living_room_brightness_milli ?? 1000) / 1000, 0.2, 2.5);
   const temperature = MathUtils.clamp(state.ac_temp_celsius ?? 23, 16, 30);
 
+  const scene = useThree((current) => current.scene);
   const sceneColor = useRef<Color>(new Color(day ? "#a9d5f2" : "#080f25"));
+  const targetSceneColor = useRef<Color>(new Color(day ? "#a9d5f2" : "#080f25"));
+  const targetGroundColor = useRef<Color>(new Color(day ? "#b7c7b0" : "#182b37"));
   const groundMaterial = useRef<MeshStandardMaterial>(null);
   const ambient = useRef<AmbientLight>(null);
   const sun = useRef<DirectionalLight>(null);
+  targetSceneColor.current.set(day ? "#a9d5f2" : "#080f25");
+  targetGroundColor.current.set(day ? "#b7c7b0" : "#182b37");
 
   useFrame((_, delta) => {
     sceneColor.current.lerp(targetSceneColor.current, 1 - Math.exp(-delta * 1.4));\n    scene.background = sceneColor.current;
     if (groundMaterial.current) {
-      groundMaterial.current.color.lerp(new Color(day ? "#b7c7b0" : "#182b37"), 1 - Math.exp(-delta * 1.4));
+      groundMaterial.current.color.lerp(targetGroundColor.current, 1 - Math.exp(-delta * 1.4));
     }
     if (ambient.current) {
       ambient.current.intensity = MathUtils.damp(ambient.current.intensity, day ? 0.95 : 0.24, 2, delta);
