@@ -4,7 +4,7 @@
 
 Phase 3 implements the authorization and synchronization boundary between an owner, controller clients, and read-only display clients. The current development branch also includes the first playable procedural 3D house scene and a mobile-first remote-control surface as the birthday-demo experience; hardware integrations remain out of scope.
 
-The work is isolated on `feat/phase-3-realtime-sessions`. Production Realtime remains disabled and the production database has not been changed.
+The work is isolated on `feat/phase-3-realtime-sessions`. Realtime is enabled on the isolated PostgreSQL 18 development branch only. Production Realtime remains disabled and the production database has not been changed.
 
 ## Neon Realtime compatibility findings
 
@@ -42,8 +42,9 @@ References:
 
 - `src/lib/realtime/config.ts` validates the database URL, database name, branch-scoped Realtime secret, and Realtime endpoint URL.
 - `src/services/realtime.server.ts` lazily creates a server-only Realtime capability issuer with the Drizzle adapter. The signing secret is never imported by browser code.
-- `src/services/display-query.server.ts` resolves the display bearer against the database, verifies its session and role, and seals a deterministic read-only query filtered by the requested session ID.
-- Separate sealed queries expose session-scoped house state and session-scoped house events. Neither query exposes owner identity, member records, or credential hashes.
+- `src/services/display-query.server.ts` resolves display and controller credentials against PostgreSQL, verifies their exact session and role, and seals deterministic read-only queries filtered by the requested session ID.
+- Display queries expose session-scoped house state and house events; controller queries expose only the current session's house state. Neither query exposes owner identity, member records, or credential hashes.
+- `GET /api/session/:sessionId/realtime` renews the controller's short-lived sealed state query using its path-scoped HttpOnly controller cookie. The route deliberately remains beneath `/api/session/:sessionId` so the existing cookie path is honored.
 
 ### Credential issuance and exchange
 
@@ -73,7 +74,7 @@ Every controller operation verifies the credential is active, belongs to the req
 - `DELETE /api/realtime/display/:sessionId` clears the browser's display cookie.
 - `DisplayRealtimePanel` subscribes to state and event queries, applies ordered raw row updates, renews capabilities before expiry, deduplicates events, and unsubscribes on unmount.
 - `HouseScene` renders a procedural cutaway house using React Three Fiber primitives, with animated doors, garage, fan, curtains, room lights, day/night appearance, thermostat and an optional synthesized doorbell chime.
-- `/remote` provides mobile controls for all persisted house-state fields, brightness, temperature, security, doorbell and scene presets. It uses optimistic feedback and expected-version writes.
+- `/remote` provides mobile controls for all persisted house-state fields, brightness, temperature, security, doorbell and scene presets. It uses optimistic feedback and expected-version writes, subscribes to the controller-scoped live state query, and renews its capability every 45 seconds.
 - The owner access manager can issue and exchange controller/display credentials in one action on the current browser, while retaining separate revocable credentials for a second device.
 
 ### Owner UI
@@ -82,12 +83,20 @@ The owner page now exposes one-tap launch actions for the current browser and a 
 
 ## Environment variables
 
-The following must be added to the **development Preview environment only after the development branch's Realtime feature is enabled and the endpoint and secret are retrieved**:
+The following are configured in the **development Preview environment only**, scoped to `feat/phase-3-realtime-sessions`:
 
 - `NEON_REALTIME_URL`
 - `NEON_REALTIME_SECRET`
 
 Neither variable is prefixed with `NEXT_PUBLIC_`. The secret must never enter a browser bundle.
+
+## Development Realtime infrastructure now configured
+
+- Neon project: `SmartHouse-Development-PG18`; branch: `development`; PostgreSQL 18.
+- Realtime state: enabled, applied, revision 2.
+- Allowed origins: the feature-branch Preview alias and the latest verified Preview deployment origin; no wildcard origin is configured.
+- Vercel Preview variables: `NEON_REALTIME_URL` (plain endpoint URL) and `NEON_REALTIME_SECRET` (sensitive server-only value), both restricted to the feature branch. Production targets were not added.
+- The controller live-query route uses the existing controller cookie path, and a route-level regression test covers missing, valid, and revoked/expired credentials.
 
 ## Required verification before Phase 3 acceptance
 
@@ -106,4 +115,4 @@ Neither variable is prefixed with `NEXT_PUBLIC_`. The secret must never enter a 
 
 Neon documents that enabling Realtime restarts all computes in the project, not only the selected branch. Both the development and production projects currently report Realtime disabled. The live spike must use the dedicated development project only; production must remain disabled. The development project is PostgreSQL 18; the production project is PostgreSQL 16. Realtime enablement is still pending explicit authorization for the development branch only.
 
-No Realtime feature was enabled by this code change.
+The remaining acceptance work is a live SDK/browser test of remote-to-display and display-to-remote state propagation, reconnect, capability renewal, and revocation. A fresh Vercel Preview deployment is currently blocked by the Vercel Hobby daily deployment quota (HTTP 402; retry-after 24 hours). The last READY Preview predates the latest controller subscription and regression-test commits, so it is not evidence that the current branch head is deployed or browser-accepted.
