@@ -1,21 +1,23 @@
 # Smart House 3D Agent
 
-A browser-based simulated smart house with a real-time 3D display and a separate remote-control interface.
+A browser-based simulated smart house with a procedural 3D dollhouse display and a separate mobile remote controller.
 
-> **Status:** Phase 3 realtime and authorized controller/display sessions are under implementation and verification. The 3D scene engine remains a later milestone.
+> **Status:** The authorized session and realtime foundation, first playable 3D house scene, and mobile control dashboard are being implemented and verified. Neon Realtime remains disabled until the isolated development-branch compatibility check is authorized and completed. This is not yet a production release.
 
 ## Documentation
 
 - [Approved Engineering Specification](docs/engineering-spec.md)
 - [Phase 1 — Repository and Infrastructure Plan](docs/phase-1-repository-infrastructure-plan.md)
 - [Dependency Baseline Validation](docs/application-dependency-baseline-validation.md)
-- [Phase 2 Implementation](docs/phase-2-implementation.md)\n- [Phase 3 Implementation](docs/phase-3-implementation.md)
+- [Phase 2 Implementation](docs/phase-2-implementation.md)
+- [Phase 3 Implementation](docs/phase-3-implementation.md)
 
 ## Application surfaces
 
-- `/` — application launcher.
-- `/display` — authorized read-only session connection and realtime state/event diagnostics; the 3D scene is a later milestone.
-- `/remote` — authorized controller session and initial persisted control smoke interface.
+- `/` — SmartHouse welcome and launcher.
+- `/owner` — owner sign-in, house setup, and one-tap launch of a controller or display on the current device.
+- `/display` — authorized read-only 3D house display with live state and event subscriptions, animated doors, garage, fan and curtains, room lighting, and optional doorbell sound.
+- `/remote` — mobile-first controller for exterior security, room lighting, brightness, fan, AC temperature, curtains, day/night mode, doorbell, and scene presets.
 - `/auth/sign-up` — testing-only email/password account creation.
 - `/auth/sign-in` — owner sign-in.
 - `/auth/verify-email` — verify the email address for a newly registered account.
@@ -46,6 +48,8 @@ Each testing user can register an account, verify the email using the Email OTP 
 
 The application does not create a house or owner membership for an unverified identity. Database membership remains authoritative for all house access. Controller and display access remain separate, role-scoped bearer credentials. Passwords and OTPs are handled by Neon Auth and are not persisted by SmartHouse.
 
+The owner page provides one-tap access issuance and credential exchange for the current browser. A second device can receive a separately issued, revocable controller or read-only display credential. Sealed Realtime query capabilities and the Realtime signing secret are never placed in browser storage or URLs.
+
 ### Production onboarding
 
 Public self-registration is a temporary testing mechanism, not the production account model. Production onboarding, identity proofing, house creation/claiming, invitations, and account recovery will be designed and reviewed separately before production use. Do not treat the testing sign-up page as production-ready onboarding.
@@ -58,9 +62,10 @@ Never expose Neon Auth cookie secrets or database credentials to browser code.
 - Database branch: `development`, PostgreSQL 16, Frankfurt region.
 - Initial application migration is applied; the four application tables have been verified.
 - Isolated Vercel Preview and Production projects are linked to this repository. Dedicated Neon development and production projects exist; their database and authentication environments are separate.
-- Production deployment is live, but application-level production database connectivity and the full owner authentication lifecycle have not yet been verified. Neon Realtime remains disabled in both environments pending Phase 3 acceptance.
-- Vercel Hobby does not provide all controls needed to prevent Git-triggered Production deployments. The explicit Preview deployment was verified, but complete prevention of future Production deployment triggers is not guaranteed by the current plan.
+- Neon Realtime is currently disabled in both environments. The 3D scene and remote UI are implemented on the development branch, but cross-device live updates cannot be accepted until Realtime is enabled and the compatibility, authorization, reconnect, and browser tests pass.
+- Production application-level database connectivity and the full owner authentication lifecycle have not been accepted. Production schema, Realtime, environment, and deployment changes remain out of scope for this development delivery.
+- Vercel Hobby does not provide all controls needed to prevent Git-triggered Production deployments. Feature-branch deployments observed so far use Preview targets; verify the deployment target before any production release.
 
 ## Security and release boundaries
 
-Physical IoT hardware, MQTT, cameras, sensors, voice assistants, and autonomous AI control remain out of scope for the initial release. Production infrastructure exists but remains isolated from Phase 3 development. Production schema changes, Realtime enablement, environment changes, and deployments require separate authorization.
+Physical IoT hardware, MQTT, cameras, sensors, voice assistants, and autonomous AI control remain out of scope. SmartHouse is a simulated home experience and does not control physical devices. The development branch is the only target for this delivery work. Production infrastructure and secrets remain untouched.
