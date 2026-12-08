@@ -186,9 +186,19 @@ export default function RemotePage() {
           }
         });
         subscription.onStateChange((connectionState) => {
-          if (connectionState.status === "stale") void renew();
+          if (connectionState.status === "stale") {
+            void renew();
+            return;
+          }
           if (connectionState.status === "error") {
+            // Realtime can briefly report an error while recovering its transport.
+            // Keep the diagnostic visible only while the subscription is unhealthy;
+            // a subsequent live transition clears the stale alert.
             setError(connectionState.error.message);
+            return;
+          }
+          if (connectionState.status === "live") {
+            setError("");
           }
         });
       } catch (cause) {
