@@ -98,15 +98,17 @@ export async function listSessionAccessCredentials(
     .orderBy(desc(sessionCredentials.createdAt));
 
   const now = Date.now();
-  return rows
-    .filter((row) => row.role === "controller" || row.role === "display")
-    .filter((row) => row.memberRole === row.role)
-    .map(({ memberRole: _memberRole, ...row }) => ({
-      ...row,
-      status: row.revokedAt
-        ? "revoked" as const
-        : row.expiresAt.getTime() <= now
-          ? "expired" as const
-          : "active" as const,
-    }));
+  const accessRows = rows.filter(
+    (row): row is typeof row & { role: SessionAccessRole } =>
+      (row.role === "controller" || row.role === "display") && row.memberRole === row.role,
+  );
+
+  return accessRows.map(({ memberRole: _memberRole, ...row }) => ({
+    ...row,
+    status: row.revokedAt
+      ? "revoked" as const
+      : row.expiresAt.getTime() <= now
+        ? "expired" as const
+        : "active" as const,
+  }));
 }
