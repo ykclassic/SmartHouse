@@ -182,10 +182,13 @@ export function DisplayRealtimePanel({ connection }: { connection: DisplayConnec
         );
         if (!response.ok) {
           const body = await response.json().catch(() => null);
+          stateSubscription?.unsubscribe();
+          eventSubscription?.unsubscribe();
+          client.close();
           setSnapshot((current) => ({
             ...current,
             status: "error",
-            error: body?.error?.message ?? "Display authorization expired.",
+            error: body?.error?.message ?? "Display authorization expired or was revoked.",
           }));
           return;
         }
@@ -195,6 +198,11 @@ export function DisplayRealtimePanel({ connection }: { connection: DisplayConnec
           stateSubscription.renew(body.stateQuery as SealedLiveQuery<HouseStateRow>),
           eventSubscription.renew(body.eventsQuery as SealedLiveQuery<HouseEvent>),
         ]);
+        setSnapshot((current) => ({
+          ...current,
+          status: stateSubscription?.getState().status ?? "live",
+          error: undefined,
+        }));
       } catch {
         setSnapshot((current) => ({
           ...current,
@@ -232,7 +240,10 @@ export function DisplayRealtimePanel({ connection }: { connection: DisplayConnec
           status: state.status,
           ...(state.status === "error" ? { error: state.error.message } : { error: undefined }),
         }));
-        if (state.status === "stale") void renew();
+        if (state.status === "stale" || state.status === "error") void renew();
+        if (state.status === "live") {
+          setSnapshot((current) => ({ ...current, error: undefined }));
+        }
       });
 
       eventSubscription = client.subscribe<HouseEvent>(
@@ -257,9 +268,11 @@ export function DisplayRealtimePanel({ connection }: { connection: DisplayConnec
         }
       });
       eventSubscription.onStateChange((state) => {
-        if (state.status === "stale") void renew();
-        if (state.status === "error") {
-          setSnapshot((current) => ({ ...current, error: state.error.message }));
+        if (state.status === "stale" || state.status === "error") {
+          if (state.status === "error") {
+            setSnapshot((current) => ({ ...current, error: state.error.message }));
+          }
+          void renew();
         }
       });
     } catch (cause) {
