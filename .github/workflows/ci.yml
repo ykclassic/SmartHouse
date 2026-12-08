@@ -2,13 +2,13 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [main, feat/phase-2-application-scaffold, feat/phase-3-realtime-sessions]
+    branches: [main, feat/phase-2-application-scaffold, feat/phase-3-realtime-sessions, feat/phase-4-3d-house]
 permissions:
   contents: read
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 30
     services:
       postgres:
         image: postgres:16
@@ -51,15 +51,20 @@ jobs:
         run: npm run typecheck
       - name: Lint
         run: npm run lint
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Browser smoke tests
+        run: npm run test:e2e
       - name: Production build
         run: npm run build
       - name: Upload lockfile and generated migration evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: phase-2-verified-evidence
+          name: phase-4-verified-evidence
           path: |
             package-lock.json
             /tmp/drizzle-generated/**
+            test-results/**
           if-no-files-found: ignore
           retention-days: 14
