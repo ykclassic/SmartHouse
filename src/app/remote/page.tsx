@@ -191,10 +191,10 @@ export default function RemotePage() {
             return;
           }
           if (connectionState.status === "error") {
-            // Realtime can briefly report an error while recovering its transport.
-            // Keep the diagnostic visible only while the subscription is unhealthy;
-            // a subsequent live transition clears the stale alert.
+            // Re-authorize the live query after a transport/query error. The
+            // capability endpoint re-checks the credential before renewal.
             setError(connectionState.error.message);
+            void renew();
             return;
           }
           if (connectionState.status === "live") {
