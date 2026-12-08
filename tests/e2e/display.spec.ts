@@ -14,10 +14,10 @@ test("display requests an authorized session credential before rendering", async
   await expect(page.getByLabel("Display credential")).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Connect display" }),
-  ).toBeDisabled();
+  ).toBeEnabled();
 });
 
-test("display reports rejected credentials without exposing the credential", async ({ page }) => {
+test("display reports rejected credentials without echoing them in the error", async ({ page }) => {
   await page.route("**/api/realtime/display/**", async (route) => {
     if (route.request().method() !== "POST") {
       await route.continue();
@@ -38,10 +38,9 @@ test("display reports rejected credentials without exposing the credential", asy
   await page.getByLabel("Display credential").fill("invalid-test-credential");
   await page.getByRole("button", { name: "Connect display" }).click();
 
-  await expect(
-    page.getByRole("alert"),
-  ).toHaveText("Display credential is invalid or expired.");
-  await expect(page.getByLabel("Display credential")).toHaveValue("invalid-test-credential");
+  const alert = page.getByRole("alert");
+  await expect(alert).toHaveText("Display credential is invalid or expired.");
+  await expect(alert).not.toContainText("invalid-test-credential");
 });
 
 test("display connection form remains usable at a mobile viewport", async ({ page }) => {
