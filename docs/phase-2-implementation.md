@@ -1,5 +1,7 @@
 # Phase 2 — Application scaffold, database and backend foundation
 
+**Status:** Accepted for the Development environment. PR #2 is merged and its full CI run passed. Production onboarding and release remain separately gated.
+
 ## Delivered application foundation
 
 - Strict TypeScript Next.js 16 / React 19 App Router scaffold, Tailwind CSS 4, lint/typecheck/test/build scripts and Playwright configuration.
