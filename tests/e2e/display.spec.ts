@@ -53,7 +53,7 @@ test("display reports rejected credentials without echoing them in the error", a
   await page.getByLabel("Display credential").fill("invalid-test-credential");
   await page.locator("form").evaluate((form) => (form as HTMLFormElement).requestSubmit());
 
-  const alert = page.getByRole("alert");
+  const alert = page.locator('p[role="alert"]');
   await expect(alert).toHaveText("Display credential is invalid or expired.");
   await expect(alert).not.toContainText("invalid-test-credential");
   await expect.poll(() =>
