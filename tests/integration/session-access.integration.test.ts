@@ -15,8 +15,14 @@ vi.mock("@/lib/auth/owner-auth.service", () => ({ getRecentOwnerAuthorizationCon
 
 import type { AuthenticatedPrincipal } from "@/lib/auth/principal";
 import { createHouseSession } from "@/services/session.service";
-import { resolveSessionCredential } from "@/services/credential.service";
-import { createSessionAccessCredential } from "@/services/session-access.service";
+import {
+  resolveSessionCredential,
+  revokeSessionCredential,
+} from "@/services/credential.service";
+import {
+  createSessionAccessCredential,
+  listSessionAccessCredentials,
+} from "@/services/session-access.service";
 
 const integration = process.env.DATABASE_URL ? describe : describe.skip;
 
@@ -63,6 +69,28 @@ integration("session access credential lifecycle", () => {
       role,
       credentialType: role,
     });
+  });
+
+  it("lists credential metadata and reflects revocation without exposing token material", async () => {
+    const issued = await createSessionAccessCredential(
+      sessionId,
+      "controller",
+      new Date(Date.now() + 60 * 60 * 1000),
+    );
+
+    await expect(listSessionAccessCredentials(sessionId)).resolves.toMatchObject([
+      { id: issued.id, role: "controller", status: "active" },
+    ]);
+
+    await expect(revokeSessionCredential(sessionId, issued.id)).resolves.toBe(true);
+    await expect(resolveSessionCredential(issued.token)).resolves.toBeNull();
+    await expect(listSessionAccessCredentials(sessionId)).resolves.toMatchObject([
+      { id: issued.id, role: "controller", status: "revoked" },
+    ]);
+
+    const listed = await listSessionAccessCredentials(sessionId);
+    expect(listed[0]).not.toHaveProperty("token");
+    expect(listed[0]).not.toHaveProperty("credentialHash");
   });
 
   it("requires a recently authenticated owner", async () => {
