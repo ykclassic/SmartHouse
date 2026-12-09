@@ -11,7 +11,7 @@ Prepare an implementation-ready repository and infrastructure plan before creati
 
 **Explicitly out of scope:** creating a Neon project/database, creating or linking a Vercel project, configuring environment variables in either provider, provisioning an identity provider, running remote migrations, or deploying any environment.
 
-At the initial Phase 1 inspection on 2026-12-05, the GitHub repository was empty (reported size 0; default branch `main`). The planning documents and dependency-validation workflows have since been added. There is still no application package manifest, application lockfile, or application source scaffold; the compatibility review and Section 10.11 record the candidate dependency validation.
+At the initial Phase 1 inspection on 2026-12-05, the GitHub repository was empty (reported size 0; default branch `main`). PR #1 validated the candidate dependency graph and was merged. PR #2 subsequently delivered the committed application manifest and lockfile, Next.js application scaffold, database schema, migrations, backend services, authentication surfaces, and CI. This plan is retained as the Phase 1 decision record; statements below describing the repository as empty or the application scaffold as outstanding are historical context, not current repository state.
 
 ## 2. Dependency compatibility review
 
