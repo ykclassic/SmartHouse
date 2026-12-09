@@ -137,6 +137,7 @@ export function DisplayRealtimePanel({ connection }: { connection: DisplayConnec
       | undefined;
     let disposed = false;
     let refreshing = false;
+    let authorizationRejected = false;
     let stateBuffer: RowBuffer<HouseStateRow> = { order: [], rows: new Map() };
     let eventBuffer: RowBuffer<HouseEvent> = { order: [], rows: new Map() };
 
@@ -173,7 +174,7 @@ export function DisplayRealtimePanel({ connection }: { connection: DisplayConnec
     };
 
     const renew = async () => {
-      if (refreshing || disposed) return;
+      if (refreshing || disposed || authorizationRejected) return;
       refreshing = true;
       try {
         const response = await fetch(
@@ -182,10 +183,19 @@ export function DisplayRealtimePanel({ connection }: { connection: DisplayConnec
         );
         if (!response.ok) {
           const body = await response.json().catch(() => null);
+          const denied = response.status === 401 || response.status === 403;
+          if (denied) {
+            authorizationRejected = true;
+            stateSubscription?.unsubscribe();
+            eventSubscription?.unsubscribe();
+            client.close();
+          }
           setSnapshot((current) => ({
             ...current,
             status: "error",
-            error: body?.error?.message ?? "Display authorization expired.",
+            error: body?.error?.message ?? (denied
+              ? "Display authorization expired or was revoked."
+              : "Display authorization could not be renewed."),
           }));
           return;
         }
@@ -195,6 +205,11 @@ export function DisplayRealtimePanel({ connection }: { connection: DisplayConnec
           stateSubscription.renew(body.stateQuery as SealedLiveQuery<HouseStateRow>),
           eventSubscription.renew(body.eventsQuery as SealedLiveQuery<HouseEvent>),
         ]);
+        setSnapshot((current) => ({
+          ...current,
+          status: stateSubscription?.getState().status ?? "live",
+          error: undefined,
+        }));
       } catch {
         setSnapshot((current) => ({
           ...current,
@@ -232,7 +247,10 @@ export function DisplayRealtimePanel({ connection }: { connection: DisplayConnec
           status: state.status,
           ...(state.status === "error" ? { error: state.error.message } : { error: undefined }),
         }));
-        if (state.status === "stale") void renew();
+        if (state.status === "stale" || state.status === "error") void renew();
+        if (state.status === "live") {
+          setSnapshot((current) => ({ ...current, error: undefined }));
+        }
       });
 
       eventSubscription = client.subscribe<HouseEvent>(
@@ -257,9 +275,11 @@ export function DisplayRealtimePanel({ connection }: { connection: DisplayConnec
         }
       });
       eventSubscription.onStateChange((state) => {
-        if (state.status === "stale") void renew();
-        if (state.status === "error") {
-          setSnapshot((current) => ({ ...current, error: state.error.message }));
+        if (state.status === "stale" || state.status === "error") {
+          if (state.status === "error") {
+            setSnapshot((current) => ({ ...current, error: state.error.message }));
+          }
+          void renew();
         }
       });
     } catch (cause) {

@@ -1,5 +1,7 @@
 # Phase 2 — Application scaffold, database and backend foundation
 
+**Status:** Accepted for the Development environment. PR #2 is merged and its full CI run passed. Production onboarding and release remain separately gated.
+
 ## Delivered application foundation
 
 - Strict TypeScript Next.js 16 / React 19 App Router scaffold, Tailwind CSS 4, lint/typecheck/test/build scripts and Playwright configuration.
@@ -18,9 +20,9 @@ Living-room brightness is stored as integer thousandths to avoid floating-point 
 
 ## Verification status
 
-Earlier scaffold CI passed strict npm ci, Drizzle migration generation and snapshot parity, PostgreSQL 16 ephemeral migration and schema checks, backend unit and PostgreSQL integration tests, TypeScript typecheck, ESLint, and Next.js production build.
+The Phase 2 PR (#2) GitHub Actions CI run completed successfully on commit `9903125e7e10cbc86f76e4cbe50e32637d21ee77` (run `47544830773`). It passed strict `npm ci`, Drizzle migration generation/snapshot parity, ephemeral PostgreSQL 16 migration and schema checks, backend unit and PostgreSQL integration tests, TypeScript typecheck, ESLint, and the Next.js production build.
 
-The initial owner account setup implementation had two flow mismatches: the verification form requested a verification email link but then expected a numeric OTP; password setup used a reset-link/token API even though the configured Neon Auth branch uses Email OTP. These have now been changed to the documented Email OTP methods. The new current-head CI run is required to validate SDK typings, tests, lint, and production build before the flow is accepted.
+The owner authentication flow was corrected to use Neon Auth Email OTP for email verification and password setup/reset. An authenticated owner sign-in and restoration of the existing house session were subsequently confirmed in the Development Preview. This accepts the Phase 2 application/backend foundation for the development environment; it does not accept production onboarding, public self-registration, production deployment, or production authentication.
 
 ## Neon Auth integration and owner account setup
 
@@ -65,22 +67,15 @@ These settings apply only to the dedicated development branch. Production authen
 
 Neon's shared email provider supports OTP verification and password reset; the dedicated test-email operation is not supported by that provider. Delivery and rate limits must therefore be validated through the actual owner email flow. A custom SMTP provider is a production-readiness decision, not part of this implementation.
 
-### Runtime acceptance still required
+### Phase 2 acceptance boundary
 
-The following have not yet been accepted:
-- Fresh complete CI on the current owner account setup commits, including confirmation that the installed @neon/auth version exposes the Email OTP reset method and the email/password sign-up method.
-- Deployed Preview checks against the current branch head.
-- Successful OTP delivery and email verification by the owner.
-- Successful password creation using the separate forget-password OTP.
-- Authenticated sign-in, sign-out, session validation, stale-session rejection, and owner membership authorization.
-- Application-level database connectivity through the Preview `DATABASE_URL`.
-- Neon Realtime sealed-query authorization and reconnect behavior; this remains a separate SDK spike.
+**Accepted:** the committed application scaffold, schema and migration baseline, transactional session/owner creation, role authorization, credential primitives, state mutation and event services, error contracts, CI quality gates, Development database connectivity, and authenticated owner dashboard/session restoration.
+
+**Not included in this acceptance:** production onboarding or self-registration, production application authentication, production release, and Neon Realtime live synchronization. Realtime authorization, reconnect, renewal, and revocation are Phase 3 gates and must not be inferred from Phase 2 CI.
 
 ## Development infrastructure
 
-A dedicated Neon development project has been provisioned with a PostgreSQL 18 development branch in AWS Europe Central 1 (Frankfurt). The separately provisioned production branch is PostgreSQL 16. The initial application migration has been applied to the development database, and the four application tables have been verified. A Vercel project named `smarthouse-development` is linked to this repository and has Preview-scoped environment variables. An explicit Preview deployment was verified previously; a new deployment is required for the latest commits.
-
-The development Preview project has a successful READY deployment for commit `bdfb119` (the first branch build after the Realtime typing fixes). Newer feature-branch commits are queued for Preview builds; the current branch head still needs its own completed deployment and browser acceptance. No Production deployment was promoted as part of this work.
+A dedicated Neon Development project uses PostgreSQL 18 in AWS Europe Central 1 (Frankfurt); the separate Neon Production project uses PostgreSQL 16. The initial application migration and four application tables were verified on Development. The Vercel `smarthouse-development` project is linked to the repository and uses branch-scoped Preview variables. The current Phase 3 acceptance Preview is managed separately under PR #5; its environment configuration and live Realtime allowlist are Phase 3 concerns, not Phase 2 acceptance criteria. No Production deployment was promoted as part of Phase 2.
 
 Post-Phase-2 infrastructure update (2026-12-06): a dedicated Neon Production project and a separate Vercel Production project were provisioned. The application migration was applied to the production database and the four application tables were verified using the least-privilege application role. A READY Production-target deployment has not been verified in the current deployment records. The latest deployment attempt from the Phase 3 feature branch on the Production Vercel project was a Preview target and failed during page-data collection because it did not receive the Production-scoped `DATABASE_URL`. The Production project does have `DATABASE_URL`, `NEON_AUTH_BASE_URL`, and `NEON_AUTH_COOKIE_SECRET` configured for the Production target only. Production Realtime remains disabled and no Production Realtime endpoint or secret is configured. Full application-level production database, authentication, and Realtime acceptance remains outstanding. This later provisioning did not change the Development/Preview database or Neon Auth configuration. The Vercel Hobby plan still does not provide every policy control required to guarantee that Git-triggered Production deployments are disabled.
 

@@ -2,6 +2,8 @@
 
 ## Scope
 
+**Acceptance status:** implementation and automated CI are in place; Phase 3 is **not yet accepted**. Live cross-device, revocation, renewal, and reconnect evidence remains mandatory.
+
 Phase 3 implements the authorization and synchronization boundary between an owner, controller clients, and read-only display clients. The current development branch also includes the first playable procedural 3D house scene and a mobile-first remote-control surface as the birthday-demo experience; hardware integrations remain out of scope.
 
 The work is isolated on `feat/phase-3-realtime-sessions`. Realtime is enabled on the isolated PostgreSQL 18 development branch only. Production Realtime remains disabled and the production database has not been changed.
@@ -83,22 +85,31 @@ The owner page now exposes one-tap launch actions for the current browser and a 
 
 ## Environment variables
 
-The following are configured in the **development Preview environment only**, scoped to `feat/phase-3-realtime-sessions`:
+The following are configured in the Development Preview environment only, scoped to `fix/phase-3-realtime-acceptance`:
 
+- `DATABASE_URL`
+- `NEON_AUTH_BASE_URL`
+- `NEON_AUTH_COOKIE_SECRET`
 - `NEON_REALTIME_URL`
 - `NEON_REALTIME_SECRET`
 
-Neither variable is prefixed with `NEXT_PUBLIC_`. The secret must never enter a browser bundle.
+The two secret values are sensitive server-side variables. None of these variables is prefixed with `NEXT_PUBLIC_`; secrets must never enter a browser bundle. The older `feat/phase-3-realtime-sessions` branch has its own Preview-scoped settings.
 
 ## Development Realtime infrastructure now configured
 
 - Neon project: `SmartHouse-Development-PG18`; branch: `development`; PostgreSQL 18.
 - Realtime state: enabled, applied, revision 2.
-- Allowed origins: the feature-branch Preview alias and the latest verified Preview deployment origin; no wildcard origin is configured.
-- Vercel Preview variables: `NEON_REALTIME_URL` (plain endpoint URL) and `NEON_REALTIME_SECRET` (sensitive server-only value), both restricted to the feature branch. Production targets were not added.
+- Allowed origins currently contain four previously approved Development Preview origins and no wildcard. They do **not** yet include the latest `fix/phase-3-realtime-acceptance` Preview alias or the Phase 4 Preview alias. Realtime browser tests must remain blocked until the exact Preview origins are added to the Development branch allowlist.
+- Vercel Preview variables for the Phase 3 acceptance branch are scoped to `fix/phase-3-realtime-acceptance`; Production targets were not added.
 - The controller live-query route uses the existing controller cookie path, and a route-level regression test covers missing, valid, and revoked/expired credentials.
 
-## Required verification before Phase 3 acceptance
+## Automated verification and remaining live acceptance
+
+The GitHub Actions CI run for the original Phase 3 implementation (run `47931666219`) passed. The Phase 3 acceptance follow-up passed its current-head CI run #278 (`48383285875`) on commit `32540208c8e73ec107cdfecf9e448e811722beb3`, including migration parity, PostgreSQL integration, 68 unit/integration tests, typecheck, lint, and production build. The corresponding Development Preview reached `READY`. The Development Preview for commit `9d5766b653b152df0bfea88b6279b2043309aa59` reached `READY`, and the unauthenticated route inspection confirmed that the landing, owner sign-in, display, remote, and auth pages render. That inspection did not authenticate an owner or test Realtime.
+
+The display event query now uses a descending, bounded 1,000-event window. An ascending fixed limit would otherwise stop including newly inserted events after the first 1,000 matching rows.
+
+
 
 1. TypeScript typecheck, lint, unit tests, PostgreSQL integration tests, production build, and Playwright.
 2. Run the live Neon SDK spike against the isolated development branch:
@@ -115,4 +126,10 @@ Neither variable is prefixed with `NEXT_PUBLIC_`. The secret must never enter a 
 
 Neon documents that enabling Realtime restarts all computes in the project, not only the selected branch. The development project is PostgreSQL 18 and Realtime is enabled there. The separate production project is PostgreSQL 16 and remains Realtime-disabled. All live verification must use the development project only.
 
-The remaining acceptance work is a live SDK/browser test of remote-to-display and display-to-remote state propagation, reconnect, capability renewal, and revocation. A fresh Vercel Preview deployment is currently blocked by the Vercel Hobby daily deployment quota (HTTP 402; retry-after 24 hours). The last READY Preview predates the latest controller subscription and regression-test commits, so it is not evidence that the current branch head is deployed or browser-accepted.
+The remaining acceptance work is an authenticated live SDK/browser test of remote-to-display and display-to-remote state propagation, controller revocation, display renewal, reconnect, and denial of further authorization after revocation. The current branch-scoped environment variables are present and the Preview build is `READY`, but its hostname is not yet in Neon Realtime's allowed-origin list. Vercel SSO was not observed to block the unauthenticated Preview routes; owner authentication is still required for credential issuance and live session testing. Do not mark Phase 3 accepted until the allowlist, owner session, live browser tests, and current-head CI all pass.
+
+## PR #5 acceptance follow-up
+
+The follow-up adds an owner-authenticated credential inventory that returns metadata only, reflects both credential and member revocation status, and supports individual credential revocation. Controller and display subscriptions renew sealed capabilities after transient Realtime errors; rejected display renewal closes its client and subscriptions. The display event query uses a deterministic descending window of the latest 1,000 events so long-lived sessions continue to observe newly created events.
+
+Automated regression coverage now includes credential inventory/revocation lifecycle and the bounded display event query. A fresh CI run on the current PR #5 head and authenticated live browser acceptance are still required.

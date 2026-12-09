@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, asc, eq, gte } from "drizzle-orm";
+import { and, desc, eq, gte } from "drizzle-orm";
 import { db } from "@/db";
 import { houseEvents, houseSessions } from "@/db/schema";
 import { AppError } from "@/lib/errors";
@@ -69,7 +69,10 @@ export async function sealDisplayHouseQueries(
       eq(houseEvents.sessionId, sessionId),
       gte(houseEvents.createdAt, connectedSince),
     ))
-    .orderBy(asc(houseEvents.createdAt), asc(houseEvents.id))
+    // Keep a rolling window of the newest events. An ascending query with a
+    // fixed LIMIT would eventually freeze at its first 1,000 rows and stop
+    // delivering later events to long-lived displays.
+    .orderBy(desc(houseEvents.createdAt), desc(houseEvents.id))
     .limit(1000);
 
   const realtime = getRealtimeServer();

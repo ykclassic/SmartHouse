@@ -186,9 +186,19 @@ export default function RemotePage() {
           }
         });
         subscription.onStateChange((connectionState) => {
-          if (connectionState.status === "stale") void renew();
+          if (connectionState.status === "stale") {
+            void renew();
+            return;
+          }
           if (connectionState.status === "error") {
+            // Re-authorize the live query after a transport/query error. The
+            // capability endpoint re-checks the credential before renewal.
             setError(connectionState.error.message);
+            void renew();
+            return;
+          }
+          if (connectionState.status === "live") {
+            setError("");
           }
         });
       } catch (cause) {
