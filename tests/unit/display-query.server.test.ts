@@ -40,7 +40,7 @@ describe("display live-query construction", () => {
 
     expect(sql).toContain('"house_events"."session_id"');
     expect(sql).toContain('"house_events"."created_at"');
-    expect(sql).toMatch(/order by [\\s\\S]*created_at[\\s\\S]*desc[\\s\\S]*id[\\s\\S]*desc/i);
+    expect(sql).toContain('order by "house_events"."created_at" desc, "house_events"."id" desc');
     expect(sql).toContain("limit");
     expect(events.sql.params).toContain(sessionId);
     expect(events.sql.params).toContain(cursor.toISOString());
