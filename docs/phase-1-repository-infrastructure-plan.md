@@ -1,8 +1,8 @@
 # Phase 1 — Repository and Infrastructure Implementation Plan
 
 **Repository:** `ykclassic/SmartHouse`  
-**Phase:** 1 — planning only  
-**Status:** Proposed for review  
+**Phase:** 1 — repository and dependency baseline  
+**Status:** Accepted — PR #1 merged; the application scaffold was delivered in PR #2  
 **Date:** 2026-12-05
 
 ## 1. Phase 1 objective
