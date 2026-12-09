@@ -1,4 +1,40 @@
-"use client";
+  async function launch(requestedRole: Role) {
+    setPending(true);
+    setError("");
+    setNotice("");
+    let issuedCredentialId: string | null = null;
+    let exchangeSucceeded = false;
+    try {
+      const credential = await issueCredential(requestedRole);
+      issuedCredentialId = credential.id;
+      const endpoint = requestedRole === "controller"
+        ? "/api/session/" + encodeURIComponent(sessionId) + "/controller"
+        : "/api/realtime/display/" + encodeURIComponent(sessionId);
+      const response = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ credential: credential.token }),
+        cache: "no-store",
+      });
+      const body = await readJson(response);
+      if (!response.ok) throw new Error(responseError(body, "Unable to connect this device."));
+      exchangeSucceeded = true;
+      window.location.assign(
+        (requestedRole === "controller" ? "/remote?session=" : "/display?session=") +
+        encodeURIComponent(sessionId),
+      );
+    } catch (cause) {
+      if (issuedCredentialId && !exchangeSucceeded) {
+        await fetch(credentialsUrl + "/" + encodeURIComponent(issuedCredentialId), {
+          method: "DELETE",
+          cache: "no-store",
+        }).catch(() => undefined);
+        await loadCredentials().catch(() => undefined);
+      }
+      setError(cause instanceof Error ? cause.message : "Unable to launch this device.");
+      setPending(false);
+    }
+  }"use client";
 
 import { useCallback, useEffect, useState } from "react";
 
