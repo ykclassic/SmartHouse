@@ -129,6 +129,10 @@ export default function RemotePage() {
     let unsubscribe: (() => void) | undefined;
     let renewQuery: ((query: SealedLiveQuery<Record<string, unknown>>) => Promise<void>) | undefined;
     let renewing = false;
+    const retryTimer = window.setInterval(() => {
+      if (!clientClose) void connectRealtime();
+      else void renew();
+    }, 45_000);
 
     const setLiveState = (row: Record<string, unknown>) => {
       const next = normalizeState(row);
@@ -191,15 +195,11 @@ export default function RemotePage() {
             return;
           }
           if (connectionState.status === "error") {
-            // Re-authorize the live query after a transport/query error. The
-            // capability endpoint re-checks the credential before renewal.
             setError(connectionState.error.message);
             void renew();
             return;
           }
-          if (connectionState.status === "live") {
-            setError("");
-          }
+          if (connectionState.status === "live") setError("");
         });
       } catch (cause) {
         if (!disposed) {
@@ -242,10 +242,6 @@ export default function RemotePage() {
     };
 
     void connectRealtime();
-    const retryTimer = window.setInterval(() => {
-      if (!clientClose) void connectRealtime();
-      else void renew();
-    }, 45_000);
 
     return () => {
       disposed = true;
