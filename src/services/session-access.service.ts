@@ -85,6 +85,7 @@ export async function listSessionAccessCredentials(
       expiresAt: sessionCredentials.expiresAt,
       revokedAt: sessionCredentials.revokedAt,
       memberRole: houseMembers.role,
+      memberStatus: houseMembers.status,
     })
     .from(sessionCredentials)
     .innerJoin(
@@ -103,9 +104,9 @@ export async function listSessionAccessCredentials(
       (row.role === "controller" || row.role === "display") && row.memberRole === row.role,
   );
 
-  return accessRows.map(({ memberRole: _memberRole, ...row }) => ({
+  return accessRows.map(({ memberRole: _memberRole, memberStatus, ...row }) => ({
     ...row,
-    status: row.revokedAt
+    status: row.revokedAt || memberStatus === "revoked"
       ? "revoked" as const
       : row.expiresAt.getTime() <= now
         ? "expired" as const
