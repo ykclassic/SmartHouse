@@ -20,32 +20,40 @@ test("display requests an authorized session credential before rendering", async
 });
 
 test("display reports rejected credentials without echoing them in the error", async ({ page }) => {
-  let intercepted = false;
-  await page.route("**/api/realtime/display/*", async (route) => {
-    if (route.request().method() !== "POST") {
-      await route.continue();
+  await page.route("**/*", async (route) => {
+    const request = route.request();
+    const requestUrl = new URL(request.url());
+    if (
+      request.method() === "POST" &&
+      requestUrl.pathname === `/api/realtime/display/${sessionId}`
+    ) {
+      await route.fulfill({
+        status: 401,
+        contentType: "application/json",
+        body: JSON.stringify({
+          error: { code: "UNAUTHENTICATED", message: "Display credential is invalid or expired." },
+        }),
+      });
       return;
     }
-
-    intercepted = true;
-    await route.fulfill({
-      status: 401,
-      contentType: "application/json",
-      body: JSON.stringify({
-        error: { code: "UNAUTHENTICATED", message: "Display credential is invalid or expired." },
-      }),
-    });
+    await route.continue();
   });
 
   await page.goto("/display");
   await page.getByLabel("House session ID").fill(sessionId);
   await page.getByLabel("Display credential").fill("invalid-test-credential");
+
+  const rejectedResponse = page.waitForResponse((response) =>
+    response.url().endsWith(`/api/realtime/display/${sessionId}`) &&
+    response.request().method() === "POST"
+  );
   await page.getByRole("button", { name: "Connect display" }).click();
+  const response = await rejectedResponse;
+  expect(response.status()).toBe(401);
 
   const alert = page.getByRole("alert");
   await expect(alert).toHaveText("Display credential is invalid or expired.");
   await expect(alert).not.toContainText("invalid-test-credential");
-  expect(intercepted).toBe(true);
 });
 
 test("display connection form remains usable at a mobile viewport", async ({ page }) => {
