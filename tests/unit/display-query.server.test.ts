@@ -35,12 +35,12 @@ describe("display live-query construction", () => {
     const cursor = new Date("2026-12-08T12:00:00.000Z");
 
     const result = await sealDisplayHouseQueries(sessionId, token, cursor);
-    const events = result.eventsQuery as { sql: { sql: string; params: unknown[] } };
+    const events = result.eventsQuery as unknown as { sql: { sql: string; params: unknown[] } };
     const sql = events.sql.sql.toLowerCase();
 
     expect(sql).toContain('"house_events"."session_id"');
     expect(sql).toContain('"house_events"."created_at"');
-    expect(sql).toMatch(/order by .*created_at.*desc.*id.*desc/s);
+    expect(sql).toMatch(/order by [\\s\\S]*created_at[\\s\\S]*desc[\\s\\S]*id[\\s\\S]*desc/i);
     expect(sql).toContain("limit");
     expect(events.sql.params).toContain(sessionId);
     expect(events.sql.params).toContain(cursor.toISOString());
