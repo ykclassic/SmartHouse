@@ -58,3 +58,7 @@ The renderer is a client-side React Three Fiber scene in the existing Next.js ap
 ## Acceptance gate
 
 Phase 4 is not complete merely because the model renders. Acceptance requires all specified house objects to be visible, state-driven transitions to work, day/night and door/garage motion to animate, no material memory leaks, responsive interaction, and documented performance measurements against a declared reference configuration.
+
+## Current integration baseline
+
+This branch now includes the latest Phase 3 controller authorization baseline and is mergeable against `feat/phase-3-realtime-sessions`. The 3D display remains a read-only consumer of the authorized Realtime state and event streams. Phase 4 remains in progress until visual, cross-client animation, performance, and lifecycle acceptance evidence is recorded.
