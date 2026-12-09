@@ -18,9 +18,9 @@ Living-room brightness is stored as integer thousandths to avoid floating-point 
 
 ## Verification status
 
-Earlier scaffold CI passed strict npm ci, Drizzle migration generation and snapshot parity, PostgreSQL 16 ephemeral migration and schema checks, backend unit and PostgreSQL integration tests, TypeScript typecheck, ESLint, and Next.js production build.
+The Phase 2 PR (#2) GitHub Actions CI run completed successfully on commit `9903125e7e10cbc86f76e4cbe50e32637d21ee77` (run `47544830773`). It passed strict `npm ci`, Drizzle migration generation/snapshot parity, ephemeral PostgreSQL 16 migration and schema checks, backend unit and PostgreSQL integration tests, TypeScript typecheck, ESLint, and the Next.js production build.
 
-The initial owner account setup implementation had two flow mismatches: the verification form requested a verification email link but then expected a numeric OTP; password setup used a reset-link/token API even though the configured Neon Auth branch uses Email OTP. These have now been changed to the documented Email OTP methods. The new current-head CI run is required to validate SDK typings, tests, lint, and production build before the flow is accepted.
+The owner authentication flow was corrected to use Neon Auth Email OTP for email verification and password setup/reset. An authenticated owner sign-in and restoration of the existing house session were subsequently confirmed in the Development Preview. This accepts the Phase 2 application/backend foundation for the development environment; it does not accept production onboarding, public self-registration, production deployment, or production authentication.
 
 ## Neon Auth integration and owner account setup
 
@@ -65,16 +65,11 @@ These settings apply only to the dedicated development branch. Production authen
 
 Neon's shared email provider supports OTP verification and password reset; the dedicated test-email operation is not supported by that provider. Delivery and rate limits must therefore be validated through the actual owner email flow. A custom SMTP provider is a production-readiness decision, not part of this implementation.
 
-### Runtime acceptance still required
+### Phase 2 acceptance boundary
 
-The following have not yet been accepted:
-- Fresh complete CI on the current owner account setup commits, including confirmation that the installed @neon/auth version exposes the Email OTP reset method and the email/password sign-up method.
-- Deployed Preview checks against the current branch head.
-- Successful OTP delivery and email verification by the owner.
-- Successful password creation using the separate forget-password OTP.
-- Authenticated sign-in, sign-out, session validation, stale-session rejection, and owner membership authorization.
-- Application-level database connectivity through the Preview `DATABASE_URL`.
-- Neon Realtime sealed-query authorization and reconnect behavior; this remains a separate SDK spike.
+**Accepted:** the committed application scaffold, schema and migration baseline, transactional session/owner creation, role authorization, credential primitives, state mutation and event services, error contracts, CI quality gates, Development database connectivity, and authenticated owner dashboard/session restoration.
+
+**Not included in this acceptance:** production onboarding or self-registration, production application authentication, production release, and Neon Realtime live synchronization. Realtime authorization, reconnect, renewal, and revocation are Phase 3 gates and must not be inferred from Phase 2 CI.
 
 ## Development infrastructure
 
