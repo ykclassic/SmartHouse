@@ -61,4 +61,4 @@ Phase 4 is not complete merely because the model renders. Acceptance requires al
 
 ## Current integration baseline
 
-This branch now includes the latest Phase 3 controller authorization baseline and is mergeable against `feat/phase-3-realtime-sessions`. The 3D display remains a read-only consumer of the authorized Realtime state and event streams. Phase 4 remains in progress until visual, cross-client animation, performance, and lifecycle acceptance evidence is recorded.
+This branch is stacked on `fix/phase-3-realtime-acceptance`, which in turn is based on `feat/phase-3-realtime-sessions`. The Phase 3 acceptance head passed GitHub Actions CI run #278; this branch inherits that validated Phase 3 code and adds the 3D display. The 3D display remains a read-only consumer of the authorized Realtime state and event streams. Phase 4 remains in progress until visual, cross-client animation, performance, and lifecycle acceptance evidence is recorded.
