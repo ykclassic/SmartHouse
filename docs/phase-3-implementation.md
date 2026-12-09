@@ -127,3 +127,9 @@ The display event query now uses a descending, bounded 1,000-event window. An as
 Neon documents that enabling Realtime restarts all computes in the project, not only the selected branch. The development project is PostgreSQL 18 and Realtime is enabled there. The separate production project is PostgreSQL 16 and remains Realtime-disabled. All live verification must use the development project only.
 
 The remaining acceptance work is an authenticated live SDK/browser test of remote-to-display and display-to-remote state propagation, controller revocation, display renewal, reconnect, and denial of further authorization after revocation. The current branch-scoped environment variables are present and the Preview build is `READY`, but its hostname is not yet in Neon Realtime's allowed-origin list. Vercel SSO was not observed to block the unauthenticated Preview routes; owner authentication is still required for credential issuance and live session testing. Do not mark Phase 3 accepted until the allowlist, owner session, live browser tests, and current-head CI all pass.
+
+## PR #5 acceptance follow-up
+
+The follow-up adds an owner-authenticated credential inventory that returns metadata only, reflects both credential and member revocation status, and supports individual credential revocation. Controller and display subscriptions renew sealed capabilities after transient Realtime errors; rejected display renewal closes its client and subscriptions. The display event query uses a deterministic descending window of the latest 1,000 events so long-lived sessions continue to observe newly created events.
+
+Automated regression coverage now includes credential inventory/revocation lifecycle and the bounded display event query. A fresh CI run on the current PR #5 head and authenticated live browser acceptance are still required.
