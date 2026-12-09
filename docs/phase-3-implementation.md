@@ -105,7 +105,7 @@ The two secret values are sensitive server-side variables. None of these variabl
 
 ## Automated verification and remaining live acceptance
 
-The GitHub Actions CI run for the original Phase 3 implementation (run `47931666219`) passed. The Phase 3 acceptance follow-up CI run (`48172935459`) also passed before the latest rolling-event-window and credential-inventory regression tests were added; the new head requires a fresh CI run. The Development Preview for commit `9d5766b653b152df0bfea88b6279b2043309aa59` reached `READY`, and the unauthenticated route inspection confirmed that the landing, owner sign-in, display, remote, and auth pages render. That inspection did not authenticate an owner or test Realtime.
+The GitHub Actions CI run for the original Phase 3 implementation (run `47931666219`) passed. The Phase 3 acceptance follow-up passed its current-head CI run #278 (`48383285875`) on commit `32540208c8e73ec107cdfecf9e448e811722beb3`, including migration parity, PostgreSQL integration, 68 unit/integration tests, typecheck, lint, and production build. The corresponding Development Preview reached `READY`. The Development Preview for commit `9d5766b653b152df0bfea88b6279b2043309aa59` reached `READY`, and the unauthenticated route inspection confirmed that the landing, owner sign-in, display, remote, and auth pages render. That inspection did not authenticate an owner or test Realtime.
 
 The display event query now uses a descending, bounded 1,000-event window. An ascending fixed limit would otherwise stop including newly inserted events after the first 1,000 matching rows.
 
