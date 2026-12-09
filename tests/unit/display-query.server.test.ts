@@ -43,7 +43,7 @@ describe("display live-query construction", () => {
     expect(sql).toMatch(/order by .*created_at.*desc.*id.*desc/s);
     expect(sql).toContain("limit");
     expect(events.sql.params).toContain(sessionId);
-    expect(events.sql.params).toContain(cursor);
+    expect(events.sql.params).toContain(cursor.toISOString());
     expect(events.sql.params).toContain(1000);
   });
 
