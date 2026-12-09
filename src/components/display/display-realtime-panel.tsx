@@ -137,6 +137,7 @@ export function DisplayRealtimePanel({ connection }: { connection: DisplayConnec
       | undefined;
     let disposed = false;
     let refreshing = false;
+    let authorizationRejected = false;
     let stateBuffer: RowBuffer<HouseStateRow> = { order: [], rows: new Map() };
     let eventBuffer: RowBuffer<HouseEvent> = { order: [], rows: new Map() };
 
@@ -173,7 +174,7 @@ export function DisplayRealtimePanel({ connection }: { connection: DisplayConnec
     };
 
     const renew = async () => {
-      if (refreshing || disposed) return;
+      if (refreshing || disposed || authorizationRejected) return;
       refreshing = true;
       try {
         const response = await fetch(
@@ -182,13 +183,19 @@ export function DisplayRealtimePanel({ connection }: { connection: DisplayConnec
         );
         if (!response.ok) {
           const body = await response.json().catch(() => null);
-          stateSubscription?.unsubscribe();
-          eventSubscription?.unsubscribe();
-          client.close();
+          const denied = response.status === 401 || response.status === 403;
+          if (denied) {
+            authorizationRejected = true;
+            stateSubscription?.unsubscribe();
+            eventSubscription?.unsubscribe();
+            client.close();
+          }
           setSnapshot((current) => ({
             ...current,
             status: "error",
-            error: body?.error?.message ?? "Display authorization expired or was revoked.",
+            error: body?.error?.message ?? (denied
+              ? "Display authorization expired or was revoked."
+              : "Display authorization could not be renewed."),
           }));
           return;
         }
