@@ -61,7 +61,7 @@ export function SignUpForm() {
         router.replace(`/auth/verify-email?email=${encodeURIComponent(normalizedEmail)}`);
         router.refresh();
       } catch {
-        setError("Account creation is temporarily unavailable. Try again later.");
+        setError("We couldn't reach the account service. Please try again shortly.");
       }
     });
   }
@@ -84,7 +84,7 @@ export function SignUpForm() {
         <span className="text-slate-300">Confirm password</span>
         <input autoComplete="new-password" type="password" className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-3 text-slate-100 outline-none focus:border-cyan-500" required minLength={12} maxLength={128} value={confirmation} onChange={(event) => setConfirmation(event.target.value)} />
       </label>
-      <p className="text-xs leading-5 text-slate-500">Testing onboarding only. Email verification is required before your first house is created. Use 12–128 characters for your password.</p>
+      <p className="text-xs leading-5 text-slate-500">Create your SmartHouse account with your email address. Verify your email before your first house is created. Use 12–128 characters for your password.</p>
       {error ? <p className="text-sm text-rose-300" role="alert">{error}</p> : null}
       <button className="w-full rounded-lg bg-cyan-500 px-4 py-3 font-semibold text-slate-950 disabled:cursor-not-allowed disabled:opacity-60" type="submit" disabled={pending}>
         {pending ? "Creating account…" : "Create account"}

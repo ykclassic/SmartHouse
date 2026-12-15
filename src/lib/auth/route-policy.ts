@@ -12,18 +12,27 @@ export function isRegistrationRequestPath(pathname: string): boolean {
 }
 
 /**
- * Self-registration is available in local development and Vercel Preview only.
- * Production builds fail closed even if the Neon Auth provider is misconfigured.
+ * Allow public registration in production only after an explicit deployment-level
+ * opt-in. Development, tests, and Preview retain their existing testing workflow.
+ * Unknown environments and production without the exact "true" flag fail closed.
  */
-export function isTestingSelfRegistrationEnabled(
-  env: Partial<Pick<NodeJS.ProcessEnv, "NODE_ENV" | "VERCEL_ENV">> = process.env,
+export function isSelfRegistrationEnabled(
+  env: Partial<Pick<NodeJS.ProcessEnv, "NODE_ENV" | "VERCEL_ENV" | "PUBLIC_SIGN_UP_ENABLED">> = process.env,
 ): boolean {
-  return env.NODE_ENV === "development" ||
+  const isTestingEnvironment =
+    env.NODE_ENV === "development" ||
     env.NODE_ENV === "test" ||
     (env.NODE_ENV === "production" && env.VERCEL_ENV === "preview");
+
+  const isExplicitlyEnabledProduction =
+    env.NODE_ENV === "production" &&
+    env.VERCEL_ENV === "production" &&
+    env.PUBLIC_SIGN_UP_ENABLED === "true";
+
+  return isTestingEnvironment || isExplicitlyEnabledProduction;
 }
 
-/** The testing onboarding permits only Better Auth's email/password registration method. */
+/** Permit only Better Auth's email/password registration method. */
 export function isAllowedEmailRegistrationPath(pathname: string): boolean {
   return pathname === "/api/auth/sign-up/email";
 }

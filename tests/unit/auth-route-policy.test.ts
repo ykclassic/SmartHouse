@@ -3,19 +3,37 @@ import {
   hasValidOwnerPasswordPayload,
   hasValidRegistrationPayload,
   isAllowedEmailRegistrationPath,
-  isTestingSelfRegistrationEnabled,
+  isSelfRegistrationEnabled,
   isPasswordMutationRequestPath,
   isRegistrationRequestPath,
 } from "@/lib/auth/route-policy";
 
 describe("Neon Auth route policy", () => {
-  it("enables self-registration only outside production or on Vercel Preview", () => {
-    expect(isTestingSelfRegistrationEnabled({ NODE_ENV: "development" })).toBe(true);
-    expect(isTestingSelfRegistrationEnabled({ NODE_ENV: "test" })).toBe(true);
-    expect(isTestingSelfRegistrationEnabled({ NODE_ENV: "production", VERCEL_ENV: "preview" })).toBe(true);
-    expect(isTestingSelfRegistrationEnabled({ NODE_ENV: "production", VERCEL_ENV: "production" })).toBe(false);
-    expect(isTestingSelfRegistrationEnabled({ NODE_ENV: "production" })).toBe(false);
-    expect(isTestingSelfRegistrationEnabled({})).toBe(false);
+  it("allows testing registration in development, tests, and Preview", () => {
+    expect(isSelfRegistrationEnabled({ NODE_ENV: "development" })).toBe(true);
+    expect(isSelfRegistrationEnabled({ NODE_ENV: "test" })).toBe(true);
+    expect(isSelfRegistrationEnabled({ NODE_ENV: "production", VERCEL_ENV: "preview" })).toBe(true);
+  });
+
+  it("allows production registration only with an exact explicit opt-in", () => {
+    expect(isSelfRegistrationEnabled({
+      NODE_ENV: "production",
+      VERCEL_ENV: "production",
+      PUBLIC_SIGN_UP_ENABLED: "true",
+    })).toBe(true);
+    expect(isSelfRegistrationEnabled({
+      NODE_ENV: "production",
+      VERCEL_ENV: "production",
+      PUBLIC_SIGN_UP_ENABLED: "TRUE",
+    })).toBe(false);
+    expect(isSelfRegistrationEnabled({
+      NODE_ENV: "production",
+      VERCEL_ENV: "production",
+      PUBLIC_SIGN_UP_ENABLED: "1",
+    })).toBe(false);
+    expect(isSelfRegistrationEnabled({ NODE_ENV: "production", VERCEL_ENV: "production" })).toBe(false);
+    expect(isSelfRegistrationEnabled({ NODE_ENV: "production", PUBLIC_SIGN_UP_ENABLED: "true" })).toBe(false);
+    expect(isSelfRegistrationEnabled({})).toBe(false);
   });
 
   it("allows only the email/password registration endpoint", () => {

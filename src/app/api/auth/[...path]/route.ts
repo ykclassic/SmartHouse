@@ -3,7 +3,7 @@ import {
   hasValidOwnerPasswordPayload,
   hasValidRegistrationPayload,
   isAllowedEmailRegistrationPath,
-  isTestingSelfRegistrationEnabled,
+  isSelfRegistrationEnabled,
   isPasswordMutationRequestPath,
   isRegistrationRequestPath,
 } from "@/lib/auth/route-policy";
@@ -20,12 +20,12 @@ export async function POST(request: Request, context: AuthRouteContext) {
   const pathname = new URL(request.url).pathname;
 
   if (isRegistrationRequestPath(pathname)) {
-    if (!isTestingSelfRegistrationEnabled()) {
+    if (!isSelfRegistrationEnabled()) {
       return Response.json(
         {
           error: {
-            code: "TESTING_SIGN_UP_DISABLED",
-            message: "Self-registration is available only in development and Preview environments.",
+            code: "PUBLIC_SIGN_UP_DISABLED",
+            message: "Public account registration is not enabled for this deployment.",
           },
         },
         { status: 403 },
@@ -37,7 +37,7 @@ export async function POST(request: Request, context: AuthRouteContext) {
         {
           error: {
             code: "SIGN_UP_METHOD_NOT_ALLOWED",
-            message: "Only email/password registration is available for testing.",
+            message: "Only email/password registration is supported.",
           },
         },
         { status: 403 },
