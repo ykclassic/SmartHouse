@@ -33,6 +33,7 @@ export function HouseWorkspace({
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [connectionError, setConnectionError] = useState<string | null>(null);
   const pollInFlight = useRef(false);
 
   const refreshHouse = useCallback(async () => {
@@ -40,13 +41,19 @@ export function HouseWorkspace({
     pollInFlight.current = true;
     try {
       const response = await fetch("/api/owner/house", { cache: "no-store" });
-      if (!response.ok) return;
+      if (!response.ok) {
+        setConnectionError(response.status === 401 || response.status === 403
+          ? "Your session is no longer authorized. Sign in again to refresh this house."
+          : "The house service is temporarily unavailable. Showing the last confirmed state.");
+        return;
+      }
       const payload = (await response.json()) as { house: HouseViewState };
+      setConnectionError(null);
       setHouse((current) =>
         payload.house.stateVersion > current.stateVersion ? payload.house : current,
       );
     } catch {
-      // Keep the last confirmed state visible during transient network failures.
+      setConnectionError("Network connection lost. Showing the last confirmed state.");
     } finally {
       pollInFlight.current = false;
     }
@@ -81,6 +88,7 @@ export function HouseWorkspace({
         return;
       }
       setHouse(payload.house);
+      setConnectionError(null);
       setMessage("House state saved.");
     } catch {
       setError("Network error. The house state was not confirmed.");
@@ -111,6 +119,7 @@ export function HouseWorkspace({
         return;
       }
       setHouse(payload.house);
+      setConnectionError(null);
       setMessage("Preset applied and saved.");
     } catch {
       setError("Network error. The preset was not confirmed.");
@@ -144,8 +153,12 @@ export function HouseWorkspace({
             <p className="mt-1 text-sm text-slate-400">Your saved house state, controls and 3D view.</p>
           </div>
           <div className="flex items-center gap-3">
-            <StatusPill active={!error}>{error ? "Connection issue" : "Connected"}</StatusPill>
-            <Link href="/" className="text-sm text-cyan-300 hover:text-cyan-200">Home</Link>
+            <StatusPill active={!connectionError}>{connectionError ? "Connection issue" : "Connected"}</StatusPill>
+            <nav className="flex flex-wrap items-center gap-3 text-sm" aria-label="House navigation">
+              <Link href="/owner" className="text-cyan-300 hover:text-cyan-200">Dashboard</Link>
+              <Link href="/display" className="text-cyan-300 hover:text-cyan-200">3D display</Link>
+              <Link href="/remote" className="text-cyan-300 hover:text-cyan-200">Remote</Link>
+            </nav>
             <SignOutButton />
           </div>
         </header>
@@ -272,6 +285,7 @@ export function HouseWorkspace({
 
         {message ? <p className="rounded-lg border border-emerald-900 bg-emerald-950/40 px-4 py-3 text-sm text-emerald-300" role="status">{message}</p> : null}
         {error ? <p className="rounded-lg border border-rose-900 bg-rose-950/40 px-4 py-3 text-sm text-rose-300" role="alert">{error}</p> : null}
+        {connectionError ? <p className="rounded-lg border border-amber-900 bg-amber-950/40 px-4 py-3 text-sm text-amber-300" role="status">{connectionError}</p> : null}
       </div>
     </main>
   );
