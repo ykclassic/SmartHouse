@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { House3DScene } from "@/components/house/house-3d-scene";
+import { SignOutButton } from "@/components/auth/sign-out-button";
 import type { HouseViewState } from "@/lib/house/types";
 
 type Props = {
@@ -144,6 +145,7 @@ export function HouseWorkspace({
           <div className="flex items-center gap-3">
             <StatusPill active={!error}>{error ? "Connection issue" : "Connected"}</StatusPill>
             <a href="/" className="text-sm text-cyan-300 hover:text-cyan-200">Home</a>
+            <SignOutButton />
           </div>
         </header>
 
