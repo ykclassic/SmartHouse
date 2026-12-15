@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { House3DScene } from "@/components/house/house-3d-scene";
 import type { HouseViewState } from "@/lib/house/types";
 
@@ -13,7 +13,7 @@ type Props = {
 
 type Patch = Partial<Omit<HouseViewState, "sessionId" | "stateVersion" | "updatedAt">>;
 
-function StatusPill({ active, children }: { active: boolean; children: React.ReactNode }) {
+function StatusPill({ active, children }: { active: boolean; children: ReactNode }) {
   return (
     <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${active ? "bg-emerald-400/15 text-emerald-300" : "bg-slate-700 text-slate-300"}`}>
       {children}
@@ -227,7 +227,7 @@ export function HouseWorkspace({
               </div>
               <div className="mt-3 flex items-center gap-3">
                 <button type="button" disabled={readOnly || pending || house.acTemp <= 16} onClick={() => void update({ acTemp: house.acTemp - 1 })} className="rounded-lg border border-slate-700 px-4 py-2 disabled:opacity-40">−</button>
-                <input id="temperature" type="range" min="16" max="30" step="1" value={house.acTemp} disabled={readOnly || pending} onChange={(event) => setHouse((current) => ({ ...current, acTemp: Number(event.target.value) }))} onPointerUp={(event) => void update({ acTemp: Number((event.currentTarget as HTMLInputElement).value) })} className="w-full accent-cyan-400 disabled:opacity-50" />
+                <input id="temperature" type="range" min="16" max="30" step="1" value={house.acTemp} disabled={readOnly || pending} onChange={(event) => setHouse((current) => ({ ...current, acTemp: Number(event.target.value) }))} onPointerUp={(event) => void update({ acTemp: Number((event.currentTarget as HTMLInputElement).value) })} onKeyUp={(event) => { if (event.key.startsWith("Arrow")) void update({ acTemp: Number((event.currentTarget as HTMLInputElement).value) }); }} className="w-full accent-cyan-400 disabled:opacity-50" />
                 <button type="button" disabled={readOnly || pending || house.acTemp >= 30} onClick={() => void update({ acTemp: house.acTemp + 1 })} className="rounded-lg border border-slate-700 px-4 py-2 disabled:opacity-40">+</button>
               </div>
             </div>
