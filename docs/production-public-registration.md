@@ -12,16 +12,31 @@ Set `PUBLIC_SIGN_UP_ENABLED=true` in the Vercel Production environment to allow 
 
 The flag is intentionally fail-closed. Development, automated tests, and Vercel Preview retain their existing testing registration behavior. Only the email/password registration endpoint is accepted. Registration payloads must contain a name (1–100 characters), valid email address, and password (12–128 characters). Client-supplied role or privilege fields are rejected.
 
+## Production infrastructure audit — 15 December 2026
+
+The following were verified read-only during implementation:
+
+- Vercel Production has entries for `DATABASE_URL`, `NEON_AUTH_BASE_URL`, and `NEON_AUTH_COOKIE_SECRET`. Secret values were not retrieved or exposed.
+- The configured Neon Auth URL resolves to the dedicated Neon project branch named `production`, database `smarthouse_prod`.
+- The production branch is ready and contains the SmartHouse application tables (`house_sessions`, `house_members`, `session_credentials`, and `house_events`) alongside the Neon Auth schema.
+- Neon Auth currently has email/password enabled, but `allow_sign_up=false`; email verification is required, while `send_verification_email_on_sign_up=false` and `auto_sign_in_after_verification=false`.
+- Neon Auth currently uses Neon's shared email provider. Actual OTP delivery has not yet been verified.
+- Trusted origins include `https://smarthouse-production.vercel.app` and `https://smarthouse-production-tech-solut-hub.vercel.app`.
+- Vercel project metadata reports SSO protection enabled for all deployment domains except custom domains. The current `.vercel.app` domains are not custom domains; confirm public visitor access or add a custom domain / change protection before public launch.
+
+The application tables exist, but the standard `public.__drizzle_migrations` ledger lookup returned no relation. Migration history therefore cannot be confirmed from that ledger; schema/table presence alone is not proof that every migration has been applied.
+
 ## Required production prerequisites
 
 Do not enable the Vercel flag until all of these have been verified:
 
-1. A dedicated Production Neon database exists and the committed Drizzle migrations have been applied and checked against it.
-2. Production `DATABASE_URL` points to that database.
-3. Production `NEON_AUTH_BASE_URL` points to the correct database-scoped Neon Auth endpoint, and `NEON_AUTH_COOKIE_SECRET` is a unique secret of at least 32 characters.
-4. The Production Neon Auth configuration enables email/password sign-in and new-user sign-up, requires email verification, and has a working email OTP delivery provider.
-5. The canonical production hostname is configured as a trusted origin in Neon Auth.
-6. A complete production smoke test confirms registration, OTP delivery, OTP verification, automatic session establishment, first-house creation, duplicate/retry safety, and tenant isolation.
+1. Confirm the production database schema against the committed Drizzle migration and resolve the missing migration-ledger evidence without destructive changes.
+2. Confirm Production `DATABASE_URL` points to the dedicated `smarthouse_prod` database.
+3. Confirm Production `NEON_AUTH_BASE_URL` points to the production database-scoped Neon Auth endpoint, and `NEON_AUTH_COOKIE_SECRET` is a unique secret of at least 32 characters.
+4. Configure Production Neon Auth to permit email/password sign-up, send an email-verification OTP on sign-up, require email verification, and automatically establish a session after successful verification (as expected by the existing onboarding flow).
+5. Verify the email provider can deliver real OTP messages. The shared provider is currently configured; delivery is not yet proven.
+6. Ensure the canonical public hostname is a trusted origin in Neon Auth and is reachable without Vercel SSO protection.
+7. Run a production smoke test for registration, OTP delivery, OTP verification, session establishment, first-house creation, duplicate/retry safety, and tenant isolation.
 
 Never reuse the development database or development Neon Auth branch for Production. Never expose database URLs or cookie secrets to browser code.
 
