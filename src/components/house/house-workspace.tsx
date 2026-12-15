@@ -42,7 +42,7 @@ export function HouseWorkspace({
       if (!response.ok) return;
       const payload = (await response.json()) as { house: HouseViewState };
       setHouse((current) =>
-        payload.house.stateVersion >= current.stateVersion ? payload.house : current,
+        payload.house.stateVersion > current.stateVersion ? payload.house : current,
       );
     } catch {
       // Keep the last confirmed state visible during transient network failures.

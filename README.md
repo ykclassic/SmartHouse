@@ -1,12 +1,14 @@
-# Smart House 3D Agent
+# SmartHouse 3D Agent
 
-A browser-based simulated smart house with a real-time 3D display and a separate remote-control interface.
+A browser-based simulated smart house with an authenticated owner dashboard, persisted house controls, a 3D display and a remote-control surface.
 
-> **Status:** Phase 2 application/backend scaffold under review. Owner authentication is integrated; initial account setup and staging validation are in progress.
+> **Status:** Public email/password registration and verified-owner house provisioning are enabled in Production. The database-backed dashboard and 3D house experience are under review in [PR #7](https://github.com/ykclassic/SmartHouse/pull/7); they have not been merged or released to Production.
 
 ## Documentation
 
 - [Approved Engineering Specification](docs/engineering-spec.md)
+- [House Dashboard and 3D Display Implementation](docs/house-dashboard-implementation.md)
+- [Production Public Registration](docs/production-public-registration.md)
 - [Phase 1 — Repository and Infrastructure Plan](docs/phase-1-repository-infrastructure-plan.md)
 - [Dependency Baseline Validation](docs/application-dependency-baseline-validation.md)
 - [Phase 2 Implementation](docs/phase-2-implementation.md)
@@ -14,13 +16,15 @@ A browser-based simulated smart house with a real-time 3D display and a separate
 ## Application surfaces
 
 - `/` — application launcher.
-- `/display` — read-only display entry point; waits for an authorized display session.
-- `/remote` — controller entry point; waits for configured authentication.
-- `/auth/sign-up` — testing-only email/password account creation.
+- `/owner` — verified-owner dashboard with persisted house state and 3D view.
+- `/display` — verified-owner, read-only 3D house view.
+- `/remote` — verified-owner house controller.
+- `/auth/sign-up` — public email/password account registration when the deployment registration gate is enabled.
 - `/auth/sign-in` — owner sign-in.
 - `/auth/verify-email` — verify the email address for a newly registered account.
 - `/auth/forgot-password` — request a password reset OTP.
 - `/auth/reset-password` — enter the OTP and create a password.
+- `/api/owner/house` — authenticated house read, state update and preset API.
 - `/api/health` — process health endpoint; does not imply database connectivity.
 
 ## Stack
@@ -38,29 +42,31 @@ Next.js 16 App Router, React 19, TypeScript strict mode, Tailwind CSS 4, Drizzle
 
 ## Owner authentication and account setup
 
-Neon Auth is the selected owner identity provider. Owner routes are protected by Neon Auth session middleware and server-side session checks. The same-origin auth API proxy permits only the validated email/password sign-up endpoint for this testing environment; other registration methods are rejected. Registration requires a name, valid email, and 12–128 character password.
+Neon Auth is the owner identity provider. The owner dashboard and house API require a valid Neon Auth session and an email-verified identity. Production self-registration is enabled only when `PUBLIC_SIGN_UP_ENABLED=true` is explicitly set in the Vercel Production environment. Only email/password registration is accepted. Registration requires a name, valid email address and a 12–128 character password.
 
-### Testing onboarding
+### Onboarding
 
-Each testing user can register an account, verify the email using the Email OTP `email-verification` flow, and sign in. After a verified session is established, the application atomically creates the user's first house and active owner membership. Repeated or concurrent onboarding requests reuse the same house. The owner principal is derived from the verified Neon Auth user ID and issuer, never from client-supplied identity fields.
+A user registers, verifies their email using the Email OTP `email-verification` flow, and establishes an authenticated session. On the first verified owner access, the application atomically creates the user's first house and active owner membership. Repeated or concurrent onboarding requests reuse the same house. The owner principal is derived from the verified Neon Auth user ID and issuer, never from client-supplied identity fields.
 
-The application does not create a house or owner membership for an unverified identity. Database membership remains authoritative for all house access. Controller and display access remain separate, role-scoped bearer credentials. Passwords and OTPs are handled by Neon Auth and are not persisted by SmartHouse.
+The application does not create a house or owner membership for an unverified identity. Database membership remains authoritative for house access. Passwords and OTPs are handled by Neon Auth and are not persisted by SmartHouse.
 
-### Production onboarding
+### Current controller/display authorization boundary
 
-Public self-registration is a temporary testing mechanism, not the production account model. Production onboarding, identity proofing, house creation/claiming, invitations, and account recovery will be designed and reviewed separately before production use. Do not treat the testing sign-up page as production-ready onboarding.
+The current owner dashboard, read-only display page and remote-control page use the same verified owner session. Separate controller/display bearer-credential issuance and role-specific device onboarding are not yet integrated into these user interfaces. Do not treat the current remote page as a separately provisioned controller device.
 
 Never expose Neon Auth cookie secrets or database credentials to browser code.
 
-## Development infrastructure status
+## Infrastructure and release status
 
-- Dedicated Neon development project: `SmartHouse-Development`.
-- Database branch: `development`, PostgreSQL 16, Frankfurt region.
-- Initial application migration is applied; the four application tables have been verified.
-- An isolated Vercel Preview project is linked to this repository. Preview environment variables are branch-scoped; no Production environment variables were created.
-- The Preview deployment is not a substitute for authenticated sign-in and database integration acceptance.
-- Vercel Hobby does not provide all controls needed to prevent Git-triggered Production deployments. The explicit Preview deployment was verified, but complete prevention of future Production deployment triggers is not guaranteed by the current plan.
+- Dedicated Neon development project: `SmartHouse-Development`, PostgreSQL 16, Frankfurt region.
+- Production database: dedicated `smarthouse_prod` database on the SmartHouse production Neon branch.
+- Production Neon Auth is configured for email/password registration with email verification required.
+- Vercel Production has the explicit `PUBLIC_SIGN_UP_ENABLED=true` gate. Production secrets are configured in Vercel and must not be copied into source control or browser code.
+- Production application tables and owner relationships were verified read-only. The standard Drizzle migration ledger was not found during the audit; migration history therefore remains unconfirmed.
+- No production database migration is part of PR #7.
+- PR #7 is deployed only to Vercel Preview targets while under review. Do not merge or promote it without passing CI and reviewing the authenticated Preview flow.
+- Vercel Hobby does not provide all controls needed to prevent Git-triggered Production deployments. Confirm deployment target metadata before treating a build as a Production release.
 
 ## Security and release boundaries
 
-Physical IoT hardware, MQTT, cameras, sensors, voice assistants, and autonomous AI control remain out of scope for the initial release. Production database configuration, Production secrets, and Production deployment remain unchanged and require separate authorization.
+Physical IoT hardware, MQTT, cameras, sensors, voice assistants and autonomous AI control remain out of scope for the initial simulation. House mutations use server-derived owner identity, active membership authorization, strict input validation, database transactions and optimistic state-version checks. The 3D view is a simulation; it does not control physical devices.
