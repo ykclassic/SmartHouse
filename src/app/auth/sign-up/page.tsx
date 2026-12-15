@@ -9,7 +9,7 @@ export default function SignUpPage() {
       <Link href="/" className="text-sm text-cyan-400">← SmartHouse</Link>
       <h1 className="mt-8 text-3xl font-semibold">Create your SmartHouse account</h1>
       <p className="mt-2 text-sm leading-6 text-slate-400">
-        This temporary testing flow creates an independent house for each verified account. Production onboarding will use a separately reviewed process.
+        Register with your email and password. Verify your email, then SmartHouse creates a private house for your account.
       </p>
       <SignUpForm />
     </main>

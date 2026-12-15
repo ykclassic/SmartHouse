@@ -55,9 +55,9 @@ export function SignInForm() {
         <Link href="/auth/verify-email" className="text-cyan-400">Verify email</Link>
       </div>
       <p className="text-xs leading-5 text-slate-500">
-        New testing users can create an account, verify their email, and receive their own isolated house.
+        New to SmartHouse? Create an account, verify your email, and get your own private house.
       </p>
-      <Link href="/auth/sign-up" className="block text-sm font-semibold text-cyan-400">Create a testing account</Link>
+      <Link href="/auth/sign-up" className="block text-sm font-semibold text-cyan-400">Create an account</Link>
     </div>
   );
 }
