@@ -1,1 +1,45 @@
-export default function DisplayPage(){return <main className="min-h-screen bg-slate-950 p-6 text-slate-100"><h1 className="font-semibold">SmartHouse · Display</h1><p className="mt-4 text-amber-300">Session not connected</p><section className="mt-8 flex min-h-[65vh] items-center justify-center rounded-xl border border-slate-800 bg-slate-900 text-slate-400">3D scene awaits an authorized display session.</section></main>}
+import { redirect } from "next/navigation";
+import { auth } from "@/lib/auth/server";
+import { readNeonAuthConfig } from "@/lib/auth/config";
+import { principalFromVerifiedNeonAuthUser } from "@/lib/auth/principal";
+import { getOrCreateOwnerHouseSession } from "@/services/session.service";
+import { HouseWorkspace } from "@/components/house/house-workspace";
+import type { HouseViewState } from "@/lib/house/types";
+
+export const dynamic = "force-dynamic";
+
+export default async function DisplayPage() {
+  const { data, error } = await auth.getSession();
+  if (error || !data?.session || !data.user) redirect("/auth/sign-in");
+
+  const principal = principalFromVerifiedNeonAuthUser(
+    data.user.id,
+    data.user.emailVerified,
+    readNeonAuthConfig().issuer,
+  );
+  if (!principal) {
+    redirect(`/auth/verify-email?email=${encodeURIComponent(data.user.email)}`);
+  }
+
+  const { session } = await getOrCreateOwnerHouseSession(principal);
+  const initialState: HouseViewState = {
+    sessionId: session.sessionId,
+    timeOfDay: session.timeOfDay,
+    frontDoorLocked: session.frontDoorLocked,
+    frontDoorOpen: session.frontDoorOpen,
+    garageDoorOpen: session.garageDoorOpen,
+    porchLightOn: session.porchLightOn,
+    livingRoomLightOn: session.livingRoomLightOn,
+    livingRoomBrightness: session.livingRoomBrightness / 1000,
+    livingRoomFanOn: session.livingRoomFanOn,
+    bedroomLightOn: session.bedroomLightOn,
+    bedroomCurtainsOpen: session.bedroomCurtainsOpen,
+    kitchenLightOn: session.kitchenLightOn,
+    acTemp: session.acTemp,
+    securityAlarmArmed: session.securityAlarmArmed,
+    stateVersion: session.stateVersion,
+    updatedAt: session.updatedAt.toISOString(),
+  };
+
+  return <HouseWorkspace initialState={initialState} readOnly showScene title="3D house display" />;
+}
