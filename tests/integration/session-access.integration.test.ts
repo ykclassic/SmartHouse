@@ -19,7 +19,11 @@ vi.mock("next/headers", () => ({
 
 import type { AuthenticatedPrincipal } from "@/lib/auth/principal";
 import { createHouseSession } from "@/services/session.service";
-import { GET as getControllerState } from "@/app/api/session/[sessionId]/state/route";
+import {
+  GET as getControllerState,
+  PATCH as patchControllerState,
+} from "@/app/api/session/[sessionId]/state/route";
+import { POST as applyControllerPreset } from "@/app/api/session/[sessionId]/presets/route";
 import {
   resolveSessionCredential,
   revokeSessionCredential,
@@ -171,6 +175,64 @@ integration("session access credential lifecycle", () => {
     expect(await response.json()).toMatchObject({
       error: { code: "UNAUTHENTICATED" },
     });
+  });
+
+  it("keeps owner identity out of controller mutation and preset responses", async () => {
+    const issued = await createSessionAccessCredential(
+      sessionId,
+      "controller",
+      new Date(Date.now() + 60 * 60 * 1000),
+    );
+    cookieGet.mockImplementation((name: string) =>
+      name === `sh_controller_${sessionId}` ? { value: issued.token } : undefined,
+    );
+    const context = { params: Promise.resolve({ sessionId }) };
+
+    const mutation = await patchControllerState(
+      new Request(`https://smarthouse.test/api/session/${sessionId}/state`, {
+        method: "PATCH",
+        headers: {
+          origin: "https://smarthouse.test",
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({
+          expectedVersion: 0,
+          changes: { livingRoomLightOn: true },
+        }),
+      }),
+      context,
+    );
+    const mutationPayload = await mutation.json();
+    expect(mutation.status).toBe(200);
+    expect(mutationPayload.state).toMatchObject({
+      sessionId,
+      livingRoomLightOn: true,
+      stateVersion: 1,
+    });
+    expect(mutationPayload.state).not.toHaveProperty("ownerId");
+
+    const preset = await applyControllerPreset(
+      new Request(`https://smarthouse.test/api/session/${sessionId}/presets`, {
+        method: "POST",
+        headers: {
+          origin: "https://smarthouse.test",
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({
+          expectedVersion: 1,
+          preset: "MOVIE_NIGHT",
+        }),
+      }),
+      context,
+    );
+    const presetPayload = await preset.json();
+    expect(preset.status).toBe(200);
+    expect(presetPayload.state).toMatchObject({
+      sessionId,
+      timeOfDay: "night",
+      stateVersion: 2,
+    });
+    expect(presetPayload.state).not.toHaveProperty("ownerId");
   });
 
   it("requires a recently authenticated owner", async () => {
