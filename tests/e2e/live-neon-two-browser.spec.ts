@@ -6,6 +6,8 @@ const controllerCredential = process.env.SMARTHOUSE_ACCEPTANCE_CONTROLLER_CREDEN
 const displayCredential = process.env.SMARTHOUSE_ACCEPTANCE_DISPLAY_CREDENTIAL;
 const allowMutation = process.env.SMARTHOUSE_ACCEPTANCE_ALLOW_MUTATION === "true";
 
+const storageState = process.env.PLAYWRIGHT_STORAGE_STATE;
+
 const configured = Boolean(
   baseURL &&
   sessionId &&
@@ -20,8 +22,9 @@ test.describe("live Neon Realtime: independent controller and display browsers",
   test("propagates a real controller mutation to a separate display over Neon Realtime", async ({ browser }) => {
     test.setTimeout(120_000);
 
-    const controllerContext = await browser.newContext();
-    const displayContext = await browser.newContext();
+    const contextOptions = storageState ? { storageState } : {};
+    const controllerContext = await browser.newContext(contextOptions);
+    const displayContext = await browser.newContext(contextOptions);
     const controllerPage = await controllerContext.newPage();
     const displayPage = await displayContext.newPage();
     const controllerSockets: string[] = [];
