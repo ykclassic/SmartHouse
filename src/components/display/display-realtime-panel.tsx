@@ -240,10 +240,9 @@ export function DisplayRealtimePanel({ connection, onDisconnect }: { connection:
 
           // A reconnect or delayed update must never regress the rendered house state.
           if (
-            nextBuffer.order.length === 0 ||
-            !Number.isFinite(currentVersion) ||
-            !Number.isFinite(nextVersion) ||
-            nextVersion >= currentVersion
+            !nextRow ||
+            (Number.isFinite(nextVersion) &&
+              (!currentRow || !Number.isFinite(currentVersion) || nextVersion >= currentVersion))
           ) {
             stateBuffer = nextBuffer;
           }
