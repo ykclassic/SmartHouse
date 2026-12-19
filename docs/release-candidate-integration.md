@@ -22,6 +22,8 @@ The alternative owner-dashboard implementation in PR #7 uses the owner Neon Auth
 - Branch: `development` (`br-aged-breeze-bhgrwrlu`)
 - Realtime: enabled; no wildcard origin.
 - The current Phase 4 Preview origin `https://smarthouse-development-c3uoeffk6-tech-solut-hub.vercel.app` is present in the Neon Realtime allowlist.
+- A dedicated `smarthouse_app` PostgreSQL role was created with read/write access to the four application tables; table privileges were checked. The release-candidate `DATABASE_URL` uses this least-privilege role rather than the database owner.
+- All five required environment variables (`DATABASE_URL`, `NEON_AUTH_BASE_URL`, `NEON_AUTH_COOKIE_SECRET`, `NEON_REALTIME_URL`, `NEON_REALTIME_SECRET`) are scoped to the `feat/smarthouse-release-candidate` Preview only. The cookie-signing secret is fresh for this branch; the Realtime signing secret is the existing Development branch secret.
 - Production Neon remains Realtime-disabled. No Production environment or secret changes are part of this work.
 - Vercel Deployment Protection currently intercepts the Preview before the application is served to an unauthenticated browser. Do not disable that protection as a workaround; use an approved authenticated browser profile for visual acceptance.
 
