@@ -152,6 +152,27 @@ integration("session access credential lifecycle", () => {
     expect(payload.state).not.toHaveProperty("createdAt");
   });
 
+  it("rejects a display credential at the controller state endpoint", async () => {
+    const issued = await createSessionAccessCredential(
+      sessionId,
+      "display",
+      new Date(Date.now() + 60 * 60 * 1000),
+    );
+    cookieGet.mockImplementation((name: string) =>
+      name === `sh_controller_${sessionId}` ? { value: issued.token } : undefined,
+    );
+
+    const response = await getControllerState(
+      new Request(`https://smarthouse.test/api/session/${sessionId}/state`),
+      { params: Promise.resolve({ sessionId }) },
+    );
+
+    expect(response.status).toBe(401);
+    expect(await response.json()).toMatchObject({
+      error: { code: "UNAUTHENTICATED" },
+    });
+  });
+
   it("requires a recently authenticated owner", async () => {
     getRecentOwnerAuthorizationContext.mockResolvedValue({
       principal: owner,
