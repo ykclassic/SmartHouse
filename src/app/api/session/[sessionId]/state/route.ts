@@ -22,6 +22,27 @@ async function getAuthorizedController(sessionId: string) {
   return principal;
 }
 
+function toControllerState(state: typeof houseSessions.$inferSelect) {
+  return {
+    sessionId: state.sessionId,
+    timeOfDay: state.timeOfDay,
+    frontDoorLocked: state.frontDoorLocked,
+    frontDoorOpen: state.frontDoorOpen,
+    garageDoorOpen: state.garageDoorOpen,
+    porchLightOn: state.porchLightOn,
+    livingRoomLightOn: state.livingRoomLightOn,
+    livingRoomBrightness: state.livingRoomBrightness,
+    livingRoomFanOn: state.livingRoomFanOn,
+    bedroomLightOn: state.bedroomLightOn,
+    bedroomCurtainsOpen: state.bedroomCurtainsOpen,
+    kitchenLightOn: state.kitchenLightOn,
+    acTemp: state.acTemp,
+    securityAlarmArmed: state.securityAlarmArmed,
+    stateVersion: state.stateVersion,
+    updatedAt: state.updatedAt,
+  };
+}
+
 export async function GET(_request: Request, context: RouteContext) {
   const { sessionId } = await context.params;
   if (!z.string().uuid().safeParse(sessionId).success) {
@@ -53,7 +74,7 @@ export async function GET(_request: Request, context: RouteContext) {
     .where(eq(houseSessions.sessionId, sessionId)).limit(1);
   if (!state) return NextResponse.json({ error: { code: "NOT_FOUND", message: "House session not found." } }, { status: 404 });
 
-  return NextResponse.json({ state }, { headers: { "Cache-Control": "private, no-store", Vary: "Cookie" } });
+  return NextResponse.json({ state: toControllerState(state) }, { headers: { "Cache-Control": "private, no-store", Vary: "Cookie" } });
 }
 
 export async function PATCH(request: Request, context: RouteContext) {
@@ -80,7 +101,7 @@ export async function PATCH(request: Request, context: RouteContext) {
 
   try {
     const state = await updateHouseState(sessionId, parsed.data.expectedVersion, parsed.data.changes);
-    return NextResponse.json({ state }, { headers: { "Cache-Control": "private, no-store" } });
+    return NextResponse.json({ state: toControllerState(state) }, { headers: { "Cache-Control": "private, no-store", Vary: "Cookie" } });
   } catch (error) {
     const response = toErrorResponse(error);
     return NextResponse.json(response.body, { status: response.status });
