@@ -17,7 +17,7 @@ This is a real-system acceptance test. It does not mock the Neon Realtime SDK, a
 2. The Preview is configured with Development-only `DATABASE_URL`, `NEON_AUTH_BASE_URL`, `NEON_AUTH_COOKIE_SECRET`, `NEON_REALTIME_URL`, and `NEON_REALTIME_SECRET`.
 3. Sign in to the Preview as a verified owner and create/use a dedicated acceptance house session.
 4. Issue one controller credential and one display credential for that same session. Keep the raw tokens available locally; the server stores only their hashes.
-5. Ensure the test runner's browser identity can pass the Preview's deployment protection. If Preview protection is SSO-only and Playwright cannot authenticate, the run must be reported BLOCKED, not passed.
+5. Export `PLAYWRIGHT_STORAGE_STATE` pointing to a locally stored Playwright storage-state JSON created from an authorized Preview browser session when Vercel SSO protection is enabled. The two contexts load independent copies of this state. Protect this file as an authentication secret and never commit it. If the browser state cannot pass Preview protection, report the run BLOCKED, not passed.
 
 ## Run
 
@@ -25,6 +25,7 @@ Use Node/npm with the repository dependencies installed. Set the values only in 
 
 ```bash
 export PLAYWRIGHT_BASE_URL="https://<development-preview-host>"
+export PLAYWRIGHT_STORAGE_STATE="$HOME/.config/smarthouse/preview-storage-state.json"
 export SMARTHOUSE_ACCEPTANCE_SESSION_ID="<house-session-uuid>"
 export SMARTHOUSE_ACCEPTANCE_CONTROLLER_CREDENTIAL="<controller-token>"
 export SMARTHOUSE_ACCEPTANCE_DISPLAY_CREDENTIAL="<display-token>"
