@@ -1,8 +1,8 @@
 # Smart House 3D Agent
 
-A browser-based simulated smart house with a real-time 3D display and a separate remote-control interface.
+A browser-based simulated smart house with a procedural 3D dollhouse display and a separate mobile remote controller.
 
-> **Status:** Phase 2 application/backend scaffold under review. Owner authentication is integrated; initial account setup and staging validation are in progress.
+> **Status:** The authorized session foundation, playable 3D house scene, and mobile remote are implemented on the development branch. Neon Realtime is enabled on the isolated PostgreSQL 18 development project and configured for the feature-branch Preview only. Live cross-device acceptance and a fresh Vercel deployment of the latest commit are still pending. This is not a production release.
 
 ## Documentation
 
@@ -10,12 +10,14 @@ A browser-based simulated smart house with a real-time 3D display and a separate
 - [Phase 1 — Repository and Infrastructure Plan](docs/phase-1-repository-infrastructure-plan.md)
 - [Dependency Baseline Validation](docs/application-dependency-baseline-validation.md)
 - [Phase 2 Implementation](docs/phase-2-implementation.md)
+- [Phase 3 Implementation](docs/phase-3-implementation.md)
 
 ## Application surfaces
 
-- `/` — application launcher.
-- `/display` — read-only display entry point; waits for an authorized display session.
-- `/remote` — controller entry point; waits for configured authentication.
+- `/` — SmartHouse welcome and launcher.
+- `/owner` — owner sign-in, house setup, and one-tap launch of a controller or display on the current device.
+- `/display` — authorized read-only 3D house display with live state and event subscriptions, animated doors, garage, fan and curtains, room lighting, and optional doorbell sound.
+- `/remote` — mobile-first controller for exterior security, room lighting, brightness, fan, AC temperature, curtains, day/night mode, doorbell, and scene presets.
 - `/auth/sign-up` — testing-only email/password account creation.
 - `/auth/sign-in` — owner sign-in.
 - `/auth/verify-email` — verify the email address for a newly registered account.
@@ -46,6 +48,8 @@ Each testing user can register an account, verify the email using the Email OTP 
 
 The application does not create a house or owner membership for an unverified identity. Database membership remains authoritative for all house access. Controller and display access remain separate, role-scoped bearer credentials. Passwords and OTPs are handled by Neon Auth and are not persisted by SmartHouse.
 
+The owner page provides one-tap access issuance and credential exchange for the current browser. A second device can receive a separately issued, revocable controller or read-only display credential. Sealed Realtime query capabilities and the Realtime signing secret are never placed in browser storage or URLs.
+
 ### Production onboarding
 
 Public self-registration is a temporary testing mechanism, not the production account model. Production onboarding, identity proofing, house creation/claiming, invitations, and account recovery will be designed and reviewed separately before production use. Do not treat the testing sign-up page as production-ready onboarding.
@@ -54,13 +58,14 @@ Never expose Neon Auth cookie secrets or database credentials to browser code.
 
 ## Development infrastructure status
 
-- Dedicated Neon development project: `SmartHouse-Development`.
-- Database branch: `development`, PostgreSQL 16, Frankfurt region.
+- Dedicated Neon development project: `SmartHouse-Development-PG18` (PostgreSQL 18).
+- Database branch: `development`, PostgreSQL 18, Frankfurt region. The separate production branch is PostgreSQL 16.
 - Initial application migration is applied; the four application tables have been verified.
-- An isolated Vercel Preview project is linked to this repository. Preview environment variables are branch-scoped; no Production environment variables were created.
-- The Preview deployment is not a substitute for authenticated sign-in and database integration acceptance.
-- Vercel Hobby does not provide all controls needed to prevent Git-triggered Production deployments. The explicit Preview deployment was verified, but complete prevention of future Production deployment triggers is not guaranteed by the current plan.
+- Isolated Vercel Preview and Production projects are linked to this repository. Dedicated Neon development and production projects exist; their database and authentication environments are separate.
+- Neon Realtime is enabled only on the isolated PostgreSQL 18 development branch. The feature-branch Preview has branch-scoped `NEON_REALTIME_URL` and sensitive `NEON_REALTIME_SECRET` variables; permitted origins are restricted to the feature-branch Preview alias and the currently verified Preview deployment. The production project remains Realtime-disabled and unchanged. Live SDK, cross-device synchronization, reconnect, revocation, and browser acceptance are not yet complete.
+- Production application-level database connectivity and the full owner authentication lifecycle have not been accepted. Production schema, Realtime, environment, and deployment changes remain out of scope for this development delivery.
+- Vercel Hobby does not provide all controls needed to prevent Git-triggered Production deployments. Feature-branch deployments observed so far use Preview targets; verify the deployment target before any production release.
 
 ## Security and release boundaries
 
-Physical IoT hardware, MQTT, cameras, sensors, voice assistants, and autonomous AI control remain out of scope for the initial release. Production database configuration, Production secrets, and Production deployment remain unchanged and require separate authorization.
+Physical IoT hardware, MQTT, cameras, sensors, voice assistants, and autonomous AI control remain out of scope. SmartHouse is a simulated home experience and does not control physical devices. The Phase 3 implementation and acceptance work target the development branch only. Existing Production database/auth configuration remains separately scoped to the Production Vercel target; Production Realtime is disabled and was not modified by Phase 3.

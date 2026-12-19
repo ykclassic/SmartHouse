@@ -1,8 +1,8 @@
 # Phase 1 — Repository and Infrastructure Implementation Plan
 
 **Repository:** `ykclassic/SmartHouse`  
-**Phase:** 1 — planning only  
-**Status:** Proposed for review  
+**Phase:** 1 — repository and dependency baseline  
+**Status:** Accepted — PR #1 merged; the application scaffold was delivered in PR #2  
 **Date:** 2026-12-05
 
 ## 1. Phase 1 objective
@@ -11,7 +11,7 @@ Prepare an implementation-ready repository and infrastructure plan before creati
 
 **Explicitly out of scope:** creating a Neon project/database, creating or linking a Vercel project, configuring environment variables in either provider, provisioning an identity provider, running remote migrations, or deploying any environment.
 
-At the initial Phase 1 inspection on 2026-12-05, the GitHub repository was empty (reported size 0; default branch `main`). The planning documents and dependency-validation workflows have since been added. There is still no application package manifest, application lockfile, or application source scaffold; the compatibility review and Section 10.11 record the candidate dependency validation.
+At the initial Phase 1 inspection on 2026-12-05, the GitHub repository was empty (reported size 0; default branch `main`). PR #1 validated the candidate dependency graph and was merged. PR #2 subsequently delivered the committed application manifest and lockfile, Next.js application scaffold, database schema, migrations, backend services, authentication surfaces, and CI. This plan is retained as the Phase 1 decision record; statements below describing the repository as empty or the application scaffold as outstanding are historical context, not current repository state.
 
 ## 2. Dependency compatibility review
 
@@ -515,6 +515,6 @@ A minimal temporary Next.js App Router application then passed `next build` with
 
 A React component-test smoke test also passed: Vitest 5.1.2, React Testing Library 16.3.3, and jsdom 27.4.0 rendered a React component and passed one DOM assertion.
 
-**Limitations:** install lifecycle scripts were disabled for this dependency-only check. The Next.js build used a minimal temporary application, not the actual SmartHouse application scaffold. No ESLint run, full application test suite, Playwright browser installation/E2E, real browser/WebGL rendering, Neon live subscription, database connection, or transaction rollback/concurrency test was performed. The first Vitest smoke run emitted a Vite native config-loader warning because the temporary ESM config used a `.ts` extension; the workflow now uses `.mts`, and the follow-up run passed without the config-loader warning. The generated package manifest and lockfile are temporary evidence artifacts and are not committed as the actual application manifest.
+**Limitations:** install lifecycle scripts were disabled for this dependency-only check. The Next.js build used a minimal temporary application, not the actual SmartHouse application scaffold. The generated package manifest and lockfile were temporary evidence artifacts, not the repository's application manifest. Those limitations were closed by the subsequent Phase 2 scaffold and its own full CI run; they do not invalidate the Phase 1 dependency-baseline decision.
 
-The candidate dependency graph is accepted for the next repository-scaffold step. The remaining application and live-integration gates must pass before staging acceptance. No external infrastructure, credentials, secrets, remote migrations, or deployments were created or used.
+**Phase 1 acceptance:** the dependency candidate was resolved with strict peer checks, installed from its generated lockfile, type-checked, and used in a temporary Next.js/R3F build and React component smoke test. PR #1 was merged. The actual application manifest, lockfile, source scaffold, lint/test/build pipeline, and database implementation were delivered and validated separately in PR #2. Live Realtime and authenticated cross-device integration remain Phase 3 acceptance gates. No Phase 1 external infrastructure, credentials, secrets, remote migrations, or deployments were created.
