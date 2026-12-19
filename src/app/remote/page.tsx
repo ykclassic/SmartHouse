@@ -1,2 +1,45 @@
-import Link from "next/link";
-export default function RemotePage(){return <main className="mx-auto min-h-screen max-w-[480px] space-y-6 bg-slate-950 px-5 py-8 text-slate-100"><Link className="text-sm text-cyan-400" href="/">← SmartHouse</Link><h1 className="text-2xl font-semibold">Remote controller</h1><section className="rounded-xl border border-slate-800 bg-slate-900 p-4"><p className="font-medium">Controller unavailable</p><p className="mt-2 text-sm text-slate-400">Authentication provider configuration is required. No successful mutations are simulated.</p></section></main>}
+import { redirect } from "next/navigation";
+import { auth } from "@/lib/auth/server";
+import { readNeonAuthConfig } from "@/lib/auth/config";
+import { principalFromVerifiedNeonAuthUser } from "@/lib/auth/principal";
+import { getOrCreateOwnerHouseSession } from "@/services/session.service";
+import { HouseWorkspace } from "@/components/house/house-workspace";
+import type { HouseViewState } from "@/lib/house/types";
+
+export const dynamic = "force-dynamic";
+
+export default async function RemotePage() {
+  const { data, error } = await auth.getSession();
+  if (error || !data?.session || !data.user) redirect("/auth/sign-in");
+
+  const principal = principalFromVerifiedNeonAuthUser(
+    data.user.id,
+    data.user.emailVerified,
+    readNeonAuthConfig().issuer,
+  );
+  if (!principal) {
+    redirect(`/auth/verify-email?email=${encodeURIComponent(data.user.email)}`);
+  }
+
+  const { session } = await getOrCreateOwnerHouseSession(principal);
+  const initialState: HouseViewState = {
+    sessionId: session.sessionId,
+    timeOfDay: session.timeOfDay,
+    frontDoorLocked: session.frontDoorLocked,
+    frontDoorOpen: session.frontDoorOpen,
+    garageDoorOpen: session.garageDoorOpen,
+    porchLightOn: session.porchLightOn,
+    livingRoomLightOn: session.livingRoomLightOn,
+    livingRoomBrightness: session.livingRoomBrightness / 1000,
+    livingRoomFanOn: session.livingRoomFanOn,
+    bedroomLightOn: session.bedroomLightOn,
+    bedroomCurtainsOpen: session.bedroomCurtainsOpen,
+    kitchenLightOn: session.kitchenLightOn,
+    acTemp: session.acTemp,
+    securityAlarmArmed: session.securityAlarmArmed,
+    stateVersion: session.stateVersion,
+    updatedAt: session.updatedAt.toISOString(),
+  };
+
+  return <HouseWorkspace initialState={initialState} showScene={false} title="Remote controller" />;
+}

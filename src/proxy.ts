@@ -1,6 +1,6 @@
 import { auth } from "@/lib/auth/server";
 
-/** Owner routes use Neon Auth; display and remote keep separate credentials. */
+/** Protect owner pages and APIs with Neon Auth; API handlers also enforce verified owner membership. */
 export default auth.middleware({ loginUrl: "/auth/sign-in" });
 
 export const config = {
