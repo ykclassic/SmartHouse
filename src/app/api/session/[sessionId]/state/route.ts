@@ -32,7 +32,24 @@ export async function GET(_request: Request, context: RouteContext) {
     return NextResponse.json({ error: { code: "UNAUTHENTICATED", message: "An authorized controller session is required." } }, { status: 401 });
   }
 
-  const [state] = await db.select().from(houseSessions)
+  const [state] = await db.select({
+    sessionId: houseSessions.sessionId,
+    timeOfDay: houseSessions.timeOfDay,
+    frontDoorLocked: houseSessions.frontDoorLocked,
+    frontDoorOpen: houseSessions.frontDoorOpen,
+    garageDoorOpen: houseSessions.garageDoorOpen,
+    porchLightOn: houseSessions.porchLightOn,
+    livingRoomLightOn: houseSessions.livingRoomLightOn,
+    livingRoomBrightness: houseSessions.livingRoomBrightness,
+    livingRoomFanOn: houseSessions.livingRoomFanOn,
+    bedroomLightOn: houseSessions.bedroomLightOn,
+    bedroomCurtainsOpen: houseSessions.bedroomCurtainsOpen,
+    kitchenLightOn: houseSessions.kitchenLightOn,
+    acTemp: houseSessions.acTemp,
+    securityAlarmArmed: houseSessions.securityAlarmArmed,
+    stateVersion: houseSessions.stateVersion,
+    updatedAt: houseSessions.updatedAt,
+  }).from(houseSessions)
     .where(eq(houseSessions.sessionId, sessionId)).limit(1);
   if (!state) return NextResponse.json({ error: { code: "NOT_FOUND", message: "House session not found." } }, { status: 404 });
 
