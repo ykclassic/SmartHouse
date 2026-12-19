@@ -3,8 +3,9 @@ import { randomUUID, createHash } from "node:crypto";
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { pool } from "../helpers/test-db";
 
-const { getRecentOwnerAuthorizationContext } = vi.hoisted(() => ({
+const { getRecentOwnerAuthorizationContext, cookieGet } = vi.hoisted(() => ({
   getRecentOwnerAuthorizationContext: vi.fn(),
+  cookieGet: vi.fn(),
 }));
 
 vi.mock("@/db", async () => {
@@ -12,9 +13,13 @@ vi.mock("@/db", async () => {
   return { db };
 });
 vi.mock("@/lib/auth/owner-auth.service", () => ({ getRecentOwnerAuthorizationContext }));
+vi.mock("next/headers", () => ({
+  cookies: vi.fn(async () => ({ get: cookieGet })),
+}));
 
 import type { AuthenticatedPrincipal } from "@/lib/auth/principal";
 import { createHouseSession } from "@/services/session.service";
+import { GET as getControllerState } from "@/app/api/session/[sessionId]/state/route";
 import {
   resolveSessionCredential,
   revokeSessionCredential,
@@ -32,6 +37,7 @@ integration("session access credential lifecycle", () => {
 
   beforeEach(async () => {
     owner = { issuer: "https://identity.example.test", subject: `owner-${randomUUID()}` };
+    cookieGet.mockReset();
     getRecentOwnerAuthorizationContext.mockResolvedValue({
       principal: owner,
       authenticatedAt: new Date(),
@@ -116,6 +122,34 @@ integration("session access credential lifecycle", () => {
     await expect(listSessionAccessCredentials(sessionId)).resolves.toMatchObject([
       { id: issued.id, role: "display", status: "expired" },
     ]);
+  });
+
+  it("returns controller state without exposing owner identity or internal metadata", async () => {
+    const issued = await createSessionAccessCredential(
+      sessionId,
+      "controller",
+      new Date(Date.now() + 60 * 60 * 1000),
+    );
+    cookieGet.mockImplementation((name: string) =>
+      name === `sh_controller_${sessionId}` ? { value: issued.token } : undefined,
+    );
+
+    const response = await getControllerState(
+      new Request(`https://smarthouse.test/api/session/${sessionId}/state`),
+      { params: Promise.resolve({ sessionId }) },
+    );
+    const payload = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(payload.state).toMatchObject({
+      sessionId,
+      frontDoorLocked: true,
+      frontDoorOpen: false,
+      livingRoomBrightness: 1000,
+      stateVersion: 0,
+    });
+    expect(payload.state).not.toHaveProperty("ownerId");
+    expect(payload.state).not.toHaveProperty("createdAt");
   });
 
   it("requires a recently authenticated owner", async () => {
