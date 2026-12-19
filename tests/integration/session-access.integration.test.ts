@@ -93,6 +93,31 @@ integration("session access credential lifecycle", () => {
     expect(listed[0]).not.toHaveProperty("credentialHash");
   });
 
+  it("rejects an expired credential and reports its inventory status", async () => {
+    const issued = await createSessionAccessCredential(
+      sessionId,
+      "display",
+      new Date(Date.now() + 60 * 60 * 1000),
+    );
+
+    await expect(resolveSessionCredential(issued.token)).resolves.toMatchObject({
+      sessionId,
+      role: "display",
+      credentialType: "display",
+    });
+
+    // Expire only this test's isolated credential row; no wall-clock sleep is needed.
+    await pool.query(
+      "UPDATE session_credentials SET expires_at = NOW() - INTERVAL '1 second' WHERE id = $1",
+      [issued.id],
+    );
+
+    await expect(resolveSessionCredential(issued.token)).resolves.toBeNull();
+    await expect(listSessionAccessCredentials(sessionId)).resolves.toMatchObject([
+      { id: issued.id, role: "display", status: "expired" },
+    ]);
+  });
+
   it("requires a recently authenticated owner", async () => {
     getRecentOwnerAuthorizationContext.mockResolvedValue({
       principal: owner,
