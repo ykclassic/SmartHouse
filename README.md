@@ -11,11 +11,14 @@ A browser-based simulated smart house with a procedural 3D dollhouse display and
 - [Dependency Baseline Validation](docs/application-dependency-baseline-validation.md)
 - [Phase 2 Implementation](docs/phase-2-implementation.md)
 - [Phase 3 Implementation](docs/phase-3-implementation.md)
+- [Phase 4 — 3D House Engine](docs/phase-4-3d-house.md)
+- [Owner Workspace and 3D Dashboard](docs/house-dashboard-implementation.md)
+- [Release-Candidate Integration and Acceptance](docs/release-candidate-integration.md)
 
 ## Application surfaces
 
 - `/` — SmartHouse welcome and launcher.
-- `/owner` — owner sign-in, house setup, and one-tap launch of a controller or display on the current device.
+- `/owner` — verified owner workspace with persisted house state, procedural 3D scene, house controls, presets, and role-scoped controller/display credential management.
 - `/display` — authorized read-only 3D house display with live state and event subscriptions, animated doors, garage, fan and curtains, room lighting, and optional doorbell sound.
 - `/remote` — mobile-first controller for exterior security, room lighting, brightness, fan, AC temperature, curtains, day/night mode, doorbell, and scene presets.
 - `/auth/sign-up` — testing-only email/password account creation.
