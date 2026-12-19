@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { SignOutButton } from "@/components/auth/sign-out-button";
+import { SessionAccessManager } from "@/components/owner/session-access-manager";
 import { auth } from "@/lib/auth/server";
 import { readNeonAuthConfig } from "@/lib/auth/config";
 import { principalFromVerifiedNeonAuthUser } from "@/lib/auth/principal";
@@ -46,6 +47,7 @@ export default async function OwnerPage() {
           <dd>{house.stateVersion}</dd>
         </dl>
       </section>
+      <SessionAccessManager sessionId={house.sessionId} />
       <p className="text-sm leading-6 text-slate-400">
         Your house and owner membership are stored together. Repeated sign-ins reuse this house; they do not create additional houses.
       </p>
