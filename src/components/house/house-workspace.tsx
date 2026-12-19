@@ -221,7 +221,7 @@ export function HouseWorkspace({
             <div className="rounded-xl border border-slate-800 bg-slate-900 p-4">
               <div className="flex items-center justify-between">
                 <label htmlFor="brightness" className="text-sm font-medium">Living room brightness</label>
-                <span className="text-sm tabular-nums text-slate-300">{Math.round(house.livingRoomBrightness * 100)}%</span>
+                <span className="text-sm tabular-nums text-slate-300">{Math.round((brightnessDraft ?? house.livingRoomBrightness) * 100)}%</span>
               </div>
               <input
                 id="brightness"
@@ -240,11 +240,6 @@ export function HouseWorkspace({
                     void update({ livingRoomBrightness: brightnessDraft });
                   }
                 }}
-                onBlur={() => {
-                  if (brightnessDraft !== null && !readOnly && !pending) {
-                    void update({ livingRoomBrightness: brightnessDraft });
-                  }
-                }}
                 className="mt-4 w-full accent-cyan-400 disabled:opacity-50"
               />
               <p className="mt-2 text-xs text-slate-500">Range: 20%–250%. Changes are saved when you release the slider.</p>
@@ -257,7 +252,7 @@ export function HouseWorkspace({
               </div>
               <div className="mt-3 flex items-center gap-3">
                 <button type="button" disabled={readOnly || pending || house.acTemp <= 16} onClick={() => void update({ acTemp: house.acTemp - 1 })} className="rounded-lg border border-slate-700 px-4 py-2 disabled:opacity-40">−</button>
-                <input id="temperature" type="range" min="16" max="30" step="1" value={temperatureDraft ?? house.acTemp} disabled={readOnly || pending} onChange={(event) => setTemperatureDraft(Number(event.target.value))} onPointerUp={() => { if (temperatureDraft !== null) void update({ acTemp: temperatureDraft }); }} onKeyUp={(event) => { if (event.key.startsWith("Arrow") && temperatureDraft !== null) void update({ acTemp: temperatureDraft }); }} onBlur={() => { if (temperatureDraft !== null && !readOnly && !pending) void update({ acTemp: temperatureDraft }); }} className="w-full accent-cyan-400 disabled:opacity-50" />
+                <input id="temperature" type="range" min="16" max="30" step="1" value={temperatureDraft ?? house.acTemp} disabled={readOnly || pending} onChange={(event) => setTemperatureDraft(Number(event.target.value))} onPointerUp={() => { if (temperatureDraft !== null) void update({ acTemp: temperatureDraft }); }} onKeyUp={(event) => { if (event.key.startsWith("Arrow") && temperatureDraft !== null) void update({ acTemp: temperatureDraft }); }} className="w-full accent-cyan-400 disabled:opacity-50" />
                 <button type="button" disabled={readOnly || pending || house.acTemp >= 30} onClick={() => void update({ acTemp: house.acTemp + 1 })} className="rounded-lg border border-slate-700 px-4 py-2 disabled:opacity-40">+</button>
               </div>
             </div>
