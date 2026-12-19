@@ -232,7 +232,22 @@ export function DisplayRealtimePanel({ connection, onDisconnect }: { connection:
       );
       stateSubscription.onUpdate((update) => {
         try {
-          stateBuffer = applyRealtimeUpdate(stateBuffer, update);
+          const nextBuffer = applyRealtimeUpdate(stateBuffer, update);
+          const currentRow = materializeRows(stateBuffer)[0];
+          const nextRow = materializeRows(nextBuffer)[0];
+          const currentVersion = currentRow ? Number(currentRow.state_version) : -1;
+          const nextVersion = nextRow ? Number(nextRow.state_version) : -1;
+
+          // A reconnect or delayed update must never regress the rendered house state.
+          if (
+            nextBuffer.order.length === 0 ||
+            !Number.isFinite(currentVersion) ||
+            !Number.isFinite(nextVersion) ||
+            nextVersion >= currentVersion
+          ) {
+            stateBuffer = nextBuffer;
+          }
+
           setSnapshot({
             status: stateSubscription?.getState().status ?? "connecting",
             data: materializeRows(stateBuffer),
