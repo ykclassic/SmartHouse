@@ -22,7 +22,27 @@ async function getAuthorizedController(sessionId: string) {
   return principal;
 }
 
-function toControllerState(state: typeof houseSessions.$inferSelect) {
+type ControllerStateSource = Pick<
+  typeof houseSessions.$inferSelect,
+  | "sessionId"
+  | "timeOfDay"
+  | "frontDoorLocked"
+  | "frontDoorOpen"
+  | "garageDoorOpen"
+  | "porchLightOn"
+  | "livingRoomLightOn"
+  | "livingRoomBrightness"
+  | "livingRoomFanOn"
+  | "bedroomLightOn"
+  | "bedroomCurtainsOpen"
+  | "kitchenLightOn"
+  | "acTemp"
+  | "securityAlarmArmed"
+  | "stateVersion"
+  | "updatedAt"
+>;
+
+function toControllerState(state: ControllerStateSource) {
   return {
     sessionId: state.sessionId,
     timeOfDay: state.timeOfDay,
