@@ -4,7 +4,7 @@
 
 The release candidate is based on `feat/phase-4-3d-house` at `6b5e2faaa7e831e6a7de3e415628b63c55087c34`, which already contains the Phase 3 authorized session foundation, Phase 3 acceptance follow-up, and the Phase 4 3D display.
 
-The owner workspace is the trusted control plane:
+The owner workspace is the trusted control plane and now includes the integrated 3D dashboard:
 - Neon Auth verifies the owner and email verification state.
 - The owner session and active owner membership are resolved server-side.
 - `SessionAccessManager` issues distinct controller and read-only display credentials.
@@ -14,7 +14,7 @@ The owner workspace is the trusted control plane:
 - The display receives only sealed, session-filtered read-only state and event queries.
 - Controller mutations pass through server authorization and optimistic version checks.
 
-The alternative owner-dashboard implementation in PR #7 uses the owner Neon Auth session directly for the controller/display views and a four-second polling API. It explicitly does not integrate separate device credentials. Do not merge PR #7 as-is into the Phase 3/4 stack: that would create two competing access models and bypass the required device-role boundary. Port its useful presentation work only after adapting it to the authorized session API.
+The owner workspace presentation from PR #7 has now been ported into this release-candidate branch and adapted as the trusted owner control plane. `/owner` retains owner-authenticated, server-authorized house mutations and embeds `SessionAccessManager` for separate controller/display credential issuance, inventory, launch and revocation. `/remote` and `/display` continue to use their own role-scoped HttpOnly credential cookies and Realtime capabilities; the owner session is not reused as a controller or display credential. The owner workspace currently refreshes its own state using a four-second owner-authorized polling fallback. Controller-to-display synchronization is implemented through Neon Realtime; do not describe owner polling as Realtime.
 
 ## Development-only environment
 
