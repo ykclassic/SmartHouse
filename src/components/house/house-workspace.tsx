@@ -251,7 +251,7 @@ export function HouseWorkspace({
             <div className="rounded-xl border border-slate-800 bg-slate-900 p-4">
               <div className="flex items-center justify-between gap-3">
                 <label htmlFor="temperature" className="text-sm font-medium">Air-conditioning target</label>
-                <span className="text-sm tabular-nums text-slate-300">{house.acTemp}°C</span>
+                <span className="text-sm tabular-nums text-slate-300">{temperatureDraft ?? house.acTemp}°C</span>
               </div>
               <div className="mt-3 flex items-center gap-3">
                 <button type="button" disabled={readOnly || pending || house.acTemp <= 16} onClick={() => void update({ acTemp: house.acTemp - 1 })} className="rounded-lg border border-slate-700 px-4 py-2 disabled:opacity-40">−</button>
