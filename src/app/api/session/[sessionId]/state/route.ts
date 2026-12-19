@@ -22,6 +22,47 @@ async function getAuthorizedController(sessionId: string) {
   return principal;
 }
 
+type ControllerStateSource = Pick<
+  typeof houseSessions.$inferSelect,
+  | "sessionId"
+  | "timeOfDay"
+  | "frontDoorLocked"
+  | "frontDoorOpen"
+  | "garageDoorOpen"
+  | "porchLightOn"
+  | "livingRoomLightOn"
+  | "livingRoomBrightness"
+  | "livingRoomFanOn"
+  | "bedroomLightOn"
+  | "bedroomCurtainsOpen"
+  | "kitchenLightOn"
+  | "acTemp"
+  | "securityAlarmArmed"
+  | "stateVersion"
+  | "updatedAt"
+>;
+
+function toControllerState(state: ControllerStateSource) {
+  return {
+    sessionId: state.sessionId,
+    timeOfDay: state.timeOfDay,
+    frontDoorLocked: state.frontDoorLocked,
+    frontDoorOpen: state.frontDoorOpen,
+    garageDoorOpen: state.garageDoorOpen,
+    porchLightOn: state.porchLightOn,
+    livingRoomLightOn: state.livingRoomLightOn,
+    livingRoomBrightness: state.livingRoomBrightness,
+    livingRoomFanOn: state.livingRoomFanOn,
+    bedroomLightOn: state.bedroomLightOn,
+    bedroomCurtainsOpen: state.bedroomCurtainsOpen,
+    kitchenLightOn: state.kitchenLightOn,
+    acTemp: state.acTemp,
+    securityAlarmArmed: state.securityAlarmArmed,
+    stateVersion: state.stateVersion,
+    updatedAt: state.updatedAt,
+  };
+}
+
 export async function GET(_request: Request, context: RouteContext) {
   const { sessionId } = await context.params;
   if (!z.string().uuid().safeParse(sessionId).success) {
@@ -32,11 +73,28 @@ export async function GET(_request: Request, context: RouteContext) {
     return NextResponse.json({ error: { code: "UNAUTHENTICATED", message: "An authorized controller session is required." } }, { status: 401 });
   }
 
-  const [state] = await db.select().from(houseSessions)
+  const [state] = await db.select({
+    sessionId: houseSessions.sessionId,
+    timeOfDay: houseSessions.timeOfDay,
+    frontDoorLocked: houseSessions.frontDoorLocked,
+    frontDoorOpen: houseSessions.frontDoorOpen,
+    garageDoorOpen: houseSessions.garageDoorOpen,
+    porchLightOn: houseSessions.porchLightOn,
+    livingRoomLightOn: houseSessions.livingRoomLightOn,
+    livingRoomBrightness: houseSessions.livingRoomBrightness,
+    livingRoomFanOn: houseSessions.livingRoomFanOn,
+    bedroomLightOn: houseSessions.bedroomLightOn,
+    bedroomCurtainsOpen: houseSessions.bedroomCurtainsOpen,
+    kitchenLightOn: houseSessions.kitchenLightOn,
+    acTemp: houseSessions.acTemp,
+    securityAlarmArmed: houseSessions.securityAlarmArmed,
+    stateVersion: houseSessions.stateVersion,
+    updatedAt: houseSessions.updatedAt,
+  }).from(houseSessions)
     .where(eq(houseSessions.sessionId, sessionId)).limit(1);
   if (!state) return NextResponse.json({ error: { code: "NOT_FOUND", message: "House session not found." } }, { status: 404 });
 
-  return NextResponse.json({ state }, { headers: { "Cache-Control": "private, no-store", Vary: "Cookie" } });
+  return NextResponse.json({ state: toControllerState(state) }, { headers: { "Cache-Control": "private, no-store", Vary: "Cookie" } });
 }
 
 export async function PATCH(request: Request, context: RouteContext) {
@@ -63,7 +121,7 @@ export async function PATCH(request: Request, context: RouteContext) {
 
   try {
     const state = await updateHouseState(sessionId, parsed.data.expectedVersion, parsed.data.changes);
-    return NextResponse.json({ state }, { headers: { "Cache-Control": "private, no-store" } });
+    return NextResponse.json({ state: toControllerState(state) }, { headers: { "Cache-Control": "private, no-store", Vary: "Cookie" } });
   } catch (error) {
     const response = toErrorResponse(error);
     return NextResponse.json(response.body, { status: response.status });

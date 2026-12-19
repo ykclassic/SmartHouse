@@ -10,6 +10,7 @@ import {
 } from "@neon/realtime/client";
 import { drizzleParsers } from "@neon/realtime-drizzle/client";
 import type { HouseSceneState } from "@/components/display/house-scene";
+import { shouldAcceptStateVersion } from "@/lib/realtime/state-version";
 
 const HouseScene = dynamic(
   () => import("@/components/display/house-scene").then((module) => module.HouseScene),
@@ -232,7 +233,14 @@ export function DisplayRealtimePanel({ connection, onDisconnect }: { connection:
       );
       stateSubscription.onUpdate((update) => {
         try {
-          stateBuffer = applyRealtimeUpdate(stateBuffer, update);
+          const nextBuffer = applyRealtimeUpdate(stateBuffer, update);
+          const currentRow = materializeRows(stateBuffer)[0];
+          const nextRow = materializeRows(nextBuffer)[0];
+          // A reconnect or delayed update must never regress the rendered house state.
+          if (shouldAcceptStateVersion(currentRow?.state_version, nextRow?.state_version)) {
+            stateBuffer = nextBuffer;
+          }
+
           setSnapshot({
             status: stateSubscription?.getState().status ?? "connecting",
             data: materializeRows(stateBuffer),
