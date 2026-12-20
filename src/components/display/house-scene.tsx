@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { AdaptiveDpr, Html, OrbitControls } from "@react-three/drei";
+import { SofaModel } from "@/components/display/assets/sofa-model";
 import {
   BackSide,
   Color,
@@ -91,7 +92,7 @@ function RoomLight({
   );
 }
 
-function Sofa() {
+function ProceduralSofa() {
   return (
     <group position={[-3.8, 0.2, 0.65]}>
       <mesh position={[0, 0.42, 0]} castShadow>
@@ -520,7 +521,10 @@ function HouseModel({
         <meshStandardMaterial ref={groundMaterial} color="#b7c7b0" roughness={1} />
       </mesh>
       <HouseStructure />
-      <Sofa />
+      <SofaModel
+        enabled={process.env.NEXT_PUBLIC_SMARTHOUSE_SOFA_GLB_ENABLED === "true"}
+        fallback={<ProceduralSofa />}
+      />
       <mesh position={[-3.6, 0.42, 2.35]} castShadow>
         <boxGeometry args={[1.8, 0.18, 0.85]} />
         <meshStandardMaterial color="#8a6548" roughness={0.75} />
