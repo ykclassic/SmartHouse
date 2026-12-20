@@ -9,7 +9,6 @@ const SOFA_MODEL_PATH = "/models/smarthouse/sofa.glb";
 type ModelBoundaryProps = {
   children: ReactNode;
   fallback: ReactNode;
-  resetKey: string;
 };
 
 type ModelBoundaryState = {
@@ -21,12 +20,6 @@ class ModelErrorBoundary extends Component<ModelBoundaryProps, ModelBoundaryStat
 
   static getDerivedStateFromError(): ModelBoundaryState {
     return { failed: true };
-  }
-
-  componentDidUpdate(previousProps: ModelBoundaryProps) {
-    if (previousProps.resetKey !== this.props.resetKey && this.state.failed) {
-      this.setState({ failed: false });
-    }
   }
 
   render() {
@@ -64,7 +57,7 @@ export function SofaModel({
   if (!enabled) return <>{fallback}</>;
 
   return (
-    <ModelErrorBoundary fallback={fallback} resetKey={SOFA_MODEL_PATH}>
+    <ModelErrorBoundary fallback={fallback}>
       <Suspense fallback={fallback}>
         <LoadedSofa />
       </Suspense>
