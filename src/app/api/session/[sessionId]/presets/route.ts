@@ -5,9 +5,31 @@ import { z } from "zod";
 import { toErrorResponse } from "@/lib/errors";
 import { presetSchema } from "@/lib/validation/house-state";
 import { resolveSessionCredential } from "@/services/credential.service";
+import { houseSessions } from "@/db/schema";
 import { applyHousePreset } from "@/services/preset.service";
 
 type RouteContext = { params: Promise<{ sessionId: string }> };
+
+function toControllerState(state: typeof houseSessions.$inferSelect) {
+  return {
+    sessionId: state.sessionId,
+    timeOfDay: state.timeOfDay,
+    frontDoorLocked: state.frontDoorLocked,
+    frontDoorOpen: state.frontDoorOpen,
+    garageDoorOpen: state.garageDoorOpen,
+    porchLightOn: state.porchLightOn,
+    livingRoomLightOn: state.livingRoomLightOn,
+    livingRoomBrightness: state.livingRoomBrightness,
+    livingRoomFanOn: state.livingRoomFanOn,
+    bedroomLightOn: state.bedroomLightOn,
+    bedroomCurtainsOpen: state.bedroomCurtainsOpen,
+    kitchenLightOn: state.kitchenLightOn,
+    acTemp: state.acTemp,
+    securityAlarmArmed: state.securityAlarmArmed,
+    stateVersion: state.stateVersion,
+    updatedAt: state.updatedAt,
+  };
+}
 
 export async function POST(request: Request, context: RouteContext) {
   if (!isSameOriginRequest(request)) return NextResponse.json({ error: { code: "FORBIDDEN", message: "Cross-origin requests are not allowed." } }, { status: 403 });
@@ -33,7 +55,7 @@ export async function POST(request: Request, context: RouteContext) {
 
   try {
     const state = await applyHousePreset(sessionId, parsed.data.expectedVersion, parsed.data.preset);
-    return NextResponse.json({ state }, { headers: { "Cache-Control": "private, no-store" } });
+    return NextResponse.json({ state: toControllerState(state) }, { headers: { "Cache-Control": "private, no-store", Vary: "Cookie" } });
   } catch (error) {
     const response = toErrorResponse(error);
     return NextResponse.json(response.body, { status: response.status });
